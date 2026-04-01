@@ -1,0 +1,463 @@
+import { useMutation, useQuery } from "convex/react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
+import { GlassHeader } from "../../components/ui/GlassHeader";
+import { GridSurface } from "../../components/ui/GridSurface";
+import { Tag } from "../../components/ui/Tag";
+import { api } from "../../convex/_generated/api";
+import { colors, fonts, radius } from "../../constants/theme";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { usePushNotifications } from "../../hooks/usePushNotifications";
+
+const locationOptions = [
+  { label: "Remote", value: "remote" as const },
+  { label: "Hybrid", value: "hybrid" as const },
+  { label: "On-site", value: "onsite" as const },
+];
+
+export default function ProfileScreen() {
+  usePushNotifications();
+
+  const insets = useSafeAreaInsets();
+  const { user, isLoading } = useCurrentUser();
+  const updateProfile = useMutation(api.users.updateProfile);
+  const savedJobs = useQuery(api.savedJobs.listMySaved) ?? [];
+
+  const [targetJobTitle, setTargetJobTitle] = useState("");
+  const [skills, setSkills] = useState<string[]>([]);
+  const [skillInput, setSkillInput] = useState("");
+  const [locationPreference, setLocationPreference] =
+    useState<"remote" | "hybrid" | "onsite">("remote");
+  const [locationCity, setLocationCity] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saved" | "error">("idle");
+
+  const userKey = useMemo(() => user?._id ?? null, [user?._id]);
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+
+    setTargetJobTitle(user.targetJobTitle ?? "");
+    setSkills(user.skills ?? []);
+    setLocationPreference(user.locationPreference ?? "remote");
+    setLocationCity(user.locationCity ?? "");
+  }, [userKey, user]);
+
+  const resetSaveState = () => {
+    if (saveState !== "idle") {
+      setSaveState("idle");
+    }
+  };
+
+  const addSkill = () => {
+    const nextSkill = skillInput.trim();
+    if (!nextSkill) {
+      return;
+    }
+
+    const exists = skills.some((skill) => skill.toLowerCase() === nextSkill.toLowerCase());
+    if (exists) {
+      setSkillInput("");
+      return;
+    }
+
+    setSkills((prev) => [...prev, nextSkill]);
+    setSkillInput("");
+    resetSaveState();
+  };
+
+  const removeSkill = (skillToRemove: string) => {
+    setSkills((prev) => prev.filter((skill) => skill !== skillToRemove));
+    resetSaveState();
+  };
+
+  const onSave = async () => {
+    if (!user) {
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      setSaveState("idle");
+
+      await updateProfile({
+        targetJobTitle: targetJobTitle.trim(),
+        skills,
+        locationPreference,
+        locationCity: locationPreference === "onsite" ? locationCity.trim() : "",
+      });
+
+      setSaveState("saved");
+    } catch (error) {
+      console.error("Failed to update profile", error);
+      setSaveState("error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const isSaveDisabled = isLoading || !user || isSaving;
+
+  return (
+    <View style={styles.screen}>
+      <GlassHeader title="Your Profile" />
+      <GridSurface>
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingTop: insets.top + 88, paddingBottom: 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Card style={styles.heroCard}>
+            <Text style={styles.kicker}>Define Your Target Roles</Text>
+            <Text style={styles.heroTitle}>Build your ideal opportunity profile.</Text>
+            <Text style={styles.heroBody}>
+              Set your title, core skills, and location preferences so JobTracker can rank alerts with higher precision.
+            </Text>
+          </Card>
+
+          <Card style={styles.formCard}>
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Target Job Title</Text>
+              <TextInput
+                onChangeText={(value) => {
+                  setTargetJobTitle(value);
+                  resetSaveState();
+                }}
+                placeholder="Senior Product Designer"
+                placeholderTextColor={colors.outline}
+                style={styles.input}
+                value={targetJobTitle}
+              />
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Skills</Text>
+              <View style={styles.skillsCloud}>
+                {skills.map((skill) => (
+                  <View key={skill} style={styles.skillChipWrap}>
+                    <Tag label={skill} />
+                    <Pressable
+                      accessibilityLabel={`Remove ${skill}`}
+                      accessibilityRole="button"
+                      onPress={() => removeSkill(skill)}
+                      style={({ pressed }) => [styles.skillRemove, pressed && styles.pressed]}
+                    >
+                      <Text style={styles.skillRemoveText}>x</Text>
+                    </Pressable>
+                  </View>
+                ))}
+                {skills.length === 0 ? (
+                  <Text style={styles.helperText}>Add skills to improve match quality.</Text>
+                ) : null}
+              </View>
+              <View style={styles.skillInputRow}>
+                <TextInput
+                  onChangeText={setSkillInput}
+                  onSubmitEditing={addSkill}
+                  placeholder="Add a skill"
+                  placeholderTextColor={colors.outline}
+                  style={[styles.input, styles.skillInput]}
+                  value={skillInput}
+                />
+                <Button label="Add" onPress={addSkill} variant="ghost" />
+              </View>
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Location Preference</Text>
+              <View style={styles.locationPills}>
+                {locationOptions.map((option) => {
+                  const selected = option.value === locationPreference;
+                  return (
+                    <Pressable
+                      accessibilityRole="button"
+                      key={option.value}
+                      onPress={() => {
+                        setLocationPreference(option.value);
+                        resetSaveState();
+                      }}
+                      style={({ pressed }) => [
+                        styles.locationPill,
+                        selected && styles.locationPillSelected,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.locationPillLabel,
+                          selected && styles.locationPillLabelSelected,
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {locationPreference === "onsite" ? (
+                <TextInput
+                  onChangeText={(value) => {
+                    setLocationCity(value);
+                    resetSaveState();
+                  }}
+                  placeholder="City"
+                  placeholderTextColor={colors.outline}
+                  style={styles.input}
+                  value={locationCity}
+                />
+              ) : null}
+            </View>
+
+            {saveState === "saved" ? (
+              <Text style={[styles.saveMessage, styles.saveMessageSuccess]}>
+                Profile saved.
+              </Text>
+            ) : null}
+            {saveState === "error" ? (
+              <Text style={[styles.saveMessage, styles.saveMessageError]}>
+                Unable to save profile. Try again.
+              </Text>
+            ) : null}
+
+            <Button
+              disabled={isSaveDisabled}
+              label={isSaving ? "Saving..." : "Save Profile"}
+              onPress={onSave}
+            />
+          </Card>
+
+          <View style={styles.savedSection}>
+            <Text style={styles.sectionTitle}>Saved Jobs</Text>
+            {savedJobs.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>No saved jobs yet</Text>
+                <Text style={styles.emptyBody}>
+                  Bookmark roles from job details to keep them in your profile.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.savedList}>
+                {savedJobs.map((item) => (
+                  <Card key={item._id} style={styles.savedItem}>
+                    <Text style={styles.savedTitle}>{item.job.title}</Text>
+                    <Text style={styles.savedMeta}>{item.company?.name ?? "Unknown Company"}</Text>
+                    <Text style={styles.savedMeta}>{item.job.location}</Text>
+                  </Card>
+                ))}
+              </View>
+            )}
+          </View>
+        </ScrollView>
+      </GridSurface>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: colors.surface,
+    flex: 1,
+  },
+  content: {
+    gap: 16,
+    paddingHorizontal: 20,
+  },
+  heroCard: {
+    gap: 10,
+  },
+  kicker: {
+    color: colors.secondary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  heroTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.headline,
+    fontSize: 24,
+    letterSpacing: 0.3,
+    lineHeight: 28,
+    textTransform: "uppercase",
+  },
+  heroBody: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  formCard: {
+    gap: 18,
+  },
+  formGroup: {
+    gap: 10,
+  },
+  label: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+  },
+  input: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.12)",
+    borderRadius: radius.md,
+    borderWidth: 1,
+    color: colors.onSurface,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    minHeight: 46,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  skillsCloud: {
+    alignItems: "flex-start",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    minHeight: 34,
+  },
+  helperText: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 13,
+  },
+  skillChipWrap: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+  },
+  skillRemove: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceContainerHigh,
+    borderColor: "rgba(28,27,27,0.12)",
+    borderRadius: radius.full,
+    borderWidth: 1,
+    height: 20,
+    justifyContent: "center",
+    width: 20,
+  },
+  skillRemoveText: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    lineHeight: 14,
+    textTransform: "uppercase",
+  },
+  skillInputRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10,
+  },
+  skillInput: {
+    flex: 1,
+  },
+  locationPills: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  locationPill: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.12)",
+    borderRadius: radius.full,
+    borderWidth: 1,
+    justifyContent: "center",
+    minHeight: 34,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  locationPillSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  locationPillLabel: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.bodyBold,
+    fontSize: 10,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  locationPillLabelSelected: {
+    color: colors.surfaceContainerLowest,
+  },
+  pressed: {
+    opacity: 0.86,
+  },
+  saveMessage: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 13,
+  },
+  saveMessageSuccess: {
+    color: "#0f7a28",
+  },
+  saveMessageError: {
+    color: colors.error,
+  },
+  savedSection: {
+    gap: 12,
+  },
+  sectionTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.headline,
+    fontSize: 20,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  emptyCard: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.1)",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: 16,
+  },
+  emptyTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 14,
+  },
+  emptyBody: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 6,
+  },
+  savedList: {
+    gap: 10,
+  },
+  savedItem: {
+    gap: 4,
+    padding: 14,
+  },
+  savedTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 14,
+  },
+  savedMeta: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+});

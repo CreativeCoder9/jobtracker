@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Kinetic Job Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .grid-surface {
+            background-image: 
+                linear-gradient(to right, rgba(28, 27, 27, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(28, 27, 27, 0.05) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .bg-cta {
+            background: linear-gradient(135deg, #d24031 0%, #af271c 100%);
+        }
+        .ghost-border {
+            border: 1px solid rgba(28, 27, 27, 0.1);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container-low": "#f6f3f2",
+                        "on-secondary-fixed": "#001e2c",
+                        "tertiary": "#006576",
+                        "on-tertiary-fixed": "#001f26",
+                        "surface-dim": "#dcd9d9",
+                        "on-secondary-fixed-variant": "#004c69",
+                        "on-primary": "#ffffff",
+                        "primary-container": "#d24031",
+                        "on-tertiary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "surface-variant": "#e5e2e1",
+                        "on-error": "#ffffff",
+                        "outline-variant": "#e2beb9",
+                        "inverse-primary": "#ffb4a9",
+                        "on-tertiary-fixed-variant": "#004e5c",
+                        "surface-tint": "#b3291e",
+                        "inverse-surface": "#313030",
+                        "surface-container-lowest": "#ffffff",
+                        "on-secondary-container": "#004964",
+                        "primary-fixed": "#ffdad5",
+                        "on-secondary": "#ffffff",
+                        "secondary-fixed": "#c3e8ff",
+                        "tertiary-container": "#008095",
+                        "surface": "#fcf9f8",
+                        "error-container": "#ffdad6",
+                        "secondary-fixed-dim": "#7ad0ff",
+                        "background": "#fcf9f8",
+                        "on-primary-container": "#fffbff",
+                        "primary": "#af271c",
+                        "on-primary-fixed-variant": "#900d08",
+                        "outline": "#8e706c",
+                        "on-surface": "#1c1b1b",
+                        "on-tertiary-container": "#f9fdff",
+                        "error": "#ba1a1a",
+                        "on-primary-fixed": "#410000",
+                        "surface-container-highest": "#e5e2e1",
+                        "on-background": "#1c1b1b",
+                        "surface-container": "#f0edec",
+                        "primary-fixed-dim": "#ffb4a9",
+                        "tertiary-fixed": "#abedff",
+                        "inverse-on-surface": "#f3f0ef",
+                        "secondary-container": "#00bdfd",
+                        "tertiary-fixed-dim": "#6fd4ed",
+                        "secondary": "#00668a",
+                        "surface-container-high": "#ebe7e7",
+                        "on-surface-variant": "#5a413d",
+                        "surface-bright": "#fcf9f8"
+                    },
+                    fontFamily: {
+                        "headline": ["Epilogue"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    },
+                    borderRadius: {"DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background font-body text-on-background selection:bg-primary-container selection:text-white pb-24">
+<!-- TopAppBar -->
+<header class="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900/10 dark:border-zinc-100/10 flex justify-between items-center w-full px-6 h-16">
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-zinc-900 dark:text-zinc-50 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors p-2 rounded-full scale-95 active:scale-90 transition-transform">menu</button>
+<h1 class="text-xl font-bold uppercase tracking-tighter text-orange-600 dark:text-orange-500 font-headline">KINETIC JOB</h1>
+</div>
+<div class="w-10 h-10 rounded-full overflow-hidden border-2 border-primary-container scale-95 active:scale-90 transition-transform cursor-pointer">
+<img alt="Profile Avatar" data-alt="Close-up portrait of a professional man with a confident expression, neutral studio background, high-end editorial lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXj0Yi05BHgTiPqtqkWexA0t0S4t6FFmnQ08SyKDT42zLVs3Syyh5DRJ6_9fed5r7tVuRTXZtrVp44YUW3wyRmOAohhCCL4KXGqOv-_R3aGeL19HYE2w3yoe2YjQv1XFPKzMMDcx3jQE_I-Cv3tUffk4UrzOfVYFF4iUt2Q0EWrOdMpsG69yjo5ZgPND_pDX2txKG84-Rc0_4cB-HeoiZo5FbP5jQsYPm2efvrqiejFsZq4VmLcwqh4AvqJUdU3LwebNfNaB2WcG0A"/>
+</div>
+</header>
+<main class="grid-surface pt-24 px-6 min-h-screen">
+<!-- Welcome Section -->
+<section class="mb-10">
+<p class="text-secondary font-bold uppercase tracking-widest text-[10px] mb-2 font-headline">Status: Active Search</p>
+<h2 class="text-4xl font-extrabold uppercase leading-[0.9] font-headline text-on-surface">Dream<br/>Board</h2>
+</section>
+<!-- Highly Relevant Alerts -->
+<section class="mb-10">
+<div class="flex items-end justify-between mb-6">
+<h3 class="text-lg font-bold uppercase tracking-tight font-headline">Highly Relevant Alerts</h3>
+<span class="text-primary text-[10px] font-bold uppercase tracking-widest bg-primary-fixed px-2 py-1 rounded-full">3 New Matches</span>
+</div>
+<div class="space-y-4">
+<!-- Job Card 1 -->
+<div class="bg-surface-container-lowest rounded-2xl ghost-border p-5 relative overflow-hidden group">
+<div class="absolute top-0 right-0 bg-cta text-white px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-bl-xl">New</div>
+<div class="flex items-start gap-4 mb-4">
+<div class="w-12 h-12 bg-surface-container-high rounded-xl flex items-center justify-center ghost-border shrink-0">
+<span class="material-symbols-outlined text-primary text-2xl" data-icon="bolt">bolt</span>
+</div>
+<div>
+<h4 class="text-on-surface font-bold text-lg leading-tight uppercase font-headline">Senior Growth Lead</h4>
+<p class="text-on-surface-variant text-sm font-medium">Stark Dynamics • New York, NY</p>
+</div>
+</div>
+<div class="flex items-center justify-between mt-6">
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-full border-4 border-secondary/20 flex items-center justify-center relative">
+<svg class="absolute inset-0 w-full h-full -rotate-90" viewbox="0 0 36 36">
+<path class="stroke-secondary" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke-dasharray="95, 100" stroke-width="3"></path>
+</svg>
+<span class="text-[10px] font-bold text-secondary">95%</span>
+</div>
+<span class="text-[10px] font-bold uppercase text-on-surface-variant tracking-wider">Expert Match</span>
+</div>
+<button class="bg-cta text-white text-[10px] font-bold uppercase tracking-widest px-6 py-3 rounded-full scale-100 hover:scale-105 transition-transform">Execute</button>
+</div>
+</div>
+<!-- Job Card 2 -->
+<div class="bg-surface-container-lowest rounded-2xl ghost-border p-5 relative overflow-hidden group">
+<div class="flex items-start gap-4 mb-4">
+<div class="w-12 h-12 bg-surface-container-high rounded-xl flex items-center justify-center ghost-border shrink-0">
+<span class="material-symbols-outlined text-primary text-2xl" data-icon="rocket_launch">rocket_launch</span>
+</div>
+<div>
+<h4 class="text-on-surface font-bold text-lg leading-tight uppercase font-headline">Product Strategist</h4>
+<p class="text-on-surface-variant text-sm font-medium">Lumina Tech • Remote</p>
+</div>
+</div>
+<div class="flex items-center justify-between mt-6">
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-full border-4 border-secondary/20 flex items-center justify-center relative">
+<svg class="absolute inset-0 w-full h-full -rotate-90" viewbox="0 0 36 36">
+<path class="stroke-secondary" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke-dasharray="88, 100" stroke-width="3"></path>
+</svg>
+<span class="text-[10px] font-bold text-secondary">88%</span>
+</div>
+<span class="text-[10px] font-bold uppercase text-on-surface-variant tracking-wider">High Relevance</span>
+</div>
+<button class="bg-cta text-white text-[10px] font-bold uppercase tracking-widest px-6 py-3 rounded-full scale-100 hover:scale-105 transition-transform">Execute</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Tracked Companies -->
+<section class="mb-12">
+<div class="flex items-end justify-between mb-6">
+<h3 class="text-lg font-bold uppercase tracking-tight font-headline">Tracked Companies</h3>
+<button class="text-[10px] font-bold uppercase tracking-widest text-secondary hover:underline transition-all">View All</button>
+</div>
+<div class="flex overflow-x-auto pb-4 gap-4 no-scrollbar -mx-6 px-6">
+<!-- Company Card 1 -->
+<div class="flex-shrink-0 w-32 bg-surface-container-lowest rounded-2xl ghost-border p-4 flex flex-col items-center text-center">
+<div class="w-14 h-14 rounded-full bg-zinc-900 mb-3 flex items-center justify-center overflow-hidden">
+<img alt="Company Logo" data-alt="Abstract geometric tech company logo with vibrant colors and minimalist lines" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyDc8SmaOeyF88fH240hAXt3vaDoQg8YymvZrS-3eAJuHUoxUAGz5S0Bn7uTx9DYavMdJi_MOvJvJLBODaHokUQFgNAVEU1DOu5U8Eg50SpiZ3L3dlq03_X-B5igPQeBI6431BU7aL1-Tesr6-MPSmMCFcZkduc9WeNPHOpNjOAEuLjAVvDh-ig60vBpDGhoURzwfoFh_iWdHJnLoZzknv0J8fmhiOoxxm0H38na2Ajo2QQAzLxtAWKD2qBLxHViAMbIeSWEtwCgH9"/>
+</div>
+<p class="text-xs font-bold uppercase tracking-tight font-headline truncate w-full">Vanguard</p>
+<p class="text-[10px] text-on-surface-variant uppercase font-medium mt-1">12k Follow</p>
+</div>
+<!-- Company Card 2 -->
+<div class="flex-shrink-0 w-32 bg-surface-container-lowest rounded-2xl ghost-border p-4 flex flex-col items-center text-center">
+<div class="w-14 h-14 rounded-full bg-zinc-900 mb-3 flex items-center justify-center overflow-hidden">
+<img alt="Company Logo" data-alt="Modern minimalist corporate logo with bold typography and simple iconic symbol" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFKmJMmDyTYnCUaVI3uIw-bUS9WdRB3GCQiM3HM3t3ANUZmDKU9GVekpPNYs9Mm-0t5uBecjDQNfyHhlu8cVF4S3_5JYuq2waLH12Afzf51xlQPOka9FCo9_rAot6jYz-GU_qnUeIKKEA5fPGub97eAsrjavaJztN90TE9stniG5a4BVrZG_OLOH33MmprEh2l5ntg9RTYcNCKemi07V1n7K7a6plhW7wTCNqlQt_IBNI5FHv_Un30Mv7zYaff4CNqD03j_hlSncwN"/>
+</div>
+<p class="text-xs font-bold uppercase tracking-tight font-headline truncate w-full">Apex Studio</p>
+<p class="text-[10px] text-on-surface-variant uppercase font-medium mt-1">4.5k Follow</p>
+</div>
+<!-- Company Card 3 -->
+<div class="flex-shrink-0 w-32 bg-surface-container-lowest rounded-2xl ghost-border p-4 flex flex-col items-center text-center">
+<div class="w-14 h-14 rounded-full bg-zinc-900 mb-3 flex items-center justify-center overflow-hidden">
+<img alt="Company Logo" data-alt="Futuristic tech logo with sleek metallic textures and glowing blue accents" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwCzCh7AsnY697zumaOFLqHJva3M_TuQAxAYJx8gwHW1yo27_fToUmys8vYhEKJLl4Wi_JuFY0toQU7U6HYatz5SNNn6HWMHF4T-VU1UZtlXTVS3ccdOPHACpkfYwTnvu_QheARsmFhw5K125NMqqU0DtSNAUsJn7njWU5ystdlj1rnRMI7LEvUyC0mdyQEjh5KjqNfmgS3p2RJ7LWKNbzbRFI68nlnWh75TnoojUMhWPgns4bId0HQK8HyQQbF0qIsu_Vkb8K1dVB"/>
+</div>
+<p class="text-xs font-bold uppercase tracking-tight font-headline truncate w-full">Nebula Labs</p>
+<p class="text-[10px] text-on-surface-variant uppercase font-medium mt-1">8.2k Follow</p>
+</div>
+<!-- Company Card 4 -->
+<div class="flex-shrink-0 w-32 bg-surface-container-lowest rounded-2xl ghost-border p-4 flex flex-col items-center text-center">
+<div class="w-14 h-14 rounded-full bg-zinc-900 mb-3 flex items-center justify-center overflow-hidden">
+<img alt="Company Logo" data-alt="Clean architectural brand identity with monochrome palette and sophisticated layout" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDr7pzM63FLgvcqHMrF5kDtqimEWIVtqOVUn6-C_MH9utxt4j-UxdxKlgWMzY9y9jhbVDFIhc3hst0601g4acBJy93_0zYq4Eh4snjeJiJCEjK_AkynVSI44plXDHPhxdMFtlf991J_2uYl1x2CaZfFeS8yRxu2K8H0-GJTt8unY_tCekyw16a52QxTbWEFhvFGschVORt9kiMmLj8EzxYH3DmaMofp07AyMF9faD5fXxOdMN-uLzvFQDCIZnljjr5HanIbPAcg53KZ"/>
+</div>
+<p class="text-xs font-bold uppercase tracking-tight font-headline truncate w-full">Origin HQ</p>
+<p class="text-[10px] text-on-surface-variant uppercase font-medium mt-1">21k Follow</p>
+</div>
+</div>
+</section>
+<!-- Insights Bento Section -->
+<section class="mb-10 grid grid-cols-2 gap-4">
+<div class="col-span-1 bg-secondary-container rounded-2xl p-4 flex flex-col justify-between h-40">
+<span class="material-symbols-outlined text-white text-3xl" data-icon="insights">insights</span>
+<div>
+<p class="text-white text-3xl font-bold font-headline">12%</p>
+<p class="text-white text-[10px] font-bold uppercase tracking-widest">Market Edge</p>
+</div>
+</div>
+<div class="col-span-1 bg-surface-container rounded-2xl p-4 flex flex-col justify-between h-40 ghost-border">
+<span class="material-symbols-outlined text-primary text-3xl" data-icon="timeline">timeline</span>
+<div>
+<p class="text-on-surface text-3xl font-bold font-headline">24</p>
+<p class="text-on-surface-variant text-[10px] font-bold uppercase tracking-widest">Active Leads</p>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md flex justify-around items-center px-4 py-3 pb-safe border-t border-zinc-900/10 dark:border-zinc-100/10">
+<!-- Dashboard (Active) -->
+<a class="flex flex-col items-center justify-center bg-orange-600 text-white rounded-full px-6 py-1.5 scale-105 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-bold uppercase text-[10px] tracking-widest">Dashboard</span>
+</a>
+<!-- Discover -->
+<a class="flex flex-col items-center justify-center text-zinc-500 px-6 py-1.5 hover:text-orange-500 transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+<span class="font-bold uppercase text-[10px] tracking-widest">Discover</span>
+</a>
+<!-- Profile -->
+<a class="flex flex-col items-center justify-center text-zinc-500 px-6 py-1.5 hover:text-orange-500 transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-bold uppercase text-[10px] tracking-widest">Profile</span>
+</a>
+</nav>
+</body></html>

@@ -1,0 +1,178 @@
+/// <reference types="vite/client" />
+import { convexTest } from "convex-test";
+import { expect, test, vi } from "vitest";
+import { api, internal } from "./_generated/api";
+import { calculateRelevance } from "./jobs";
+import schema from "./schema";
+
+const modules = import.meta.glob("./**/*.ts");
+
+async function createCompany(t: ReturnType<typeof convexTest>) {
+  return await t.run(async (ctx) => {
+    return await ctx.db.insert("companies", {
+      name: "Relevance Labs",
+      industry: "AI/ML",
+      description: "Relevance test company",
+      logoUrl: "https://example.com/relevance.png",
+      location: "Remote",
+      followerCount: 0,
+      openRoleCount: 0,
+      isSpotlight: false,
+      tags: ["AI/ML"],
+    });
+  });
+}
+
+test("calculateRelevance scores title, skills, and location dimensions", () => {
+  const baseJob = {
+    title: "Backend Engineer",
+    description: "Build resilient APIs",
+    requirements: "TypeScript GraphQL",
+    location: "Remote",
+  };
+
+  const titleOnly = calculateRelevance(baseJob, {
+    targetJobTitle: "Backend Engineer",
+    skills: [],
+    locationPreference: "onsite",
+    locationCity: "Denver",
+  });
+  expect(titleOnly.titleScore).toBe(40);
+  expect(titleOnly.skillsScore).toBe(0);
+  expect(titleOnly.locationScore).toBe(0);
+
+  const skillsOnly = calculateRelevance(baseJob, {
+    targetJobTitle: "Completely Different",
+    skills: ["TypeScript", "Rust"],
+    locationPreference: "onsite",
+    locationCity: "Denver",
+  });
+  expect(skillsOnly.titleScore).toBe(0);
+  expect(skillsOnly.skillsScore).toBe(20);
+  expect(skillsOnly.locationScore).toBe(0);
+
+  const locationOnly = calculateRelevance(baseJob, {
+    targetJobTitle: "Completely Different",
+    skills: [],
+    locationPreference: "remote",
+    locationCity: "Denver",
+  });
+  expect(locationOnly.titleScore).toBe(0);
+  expect(locationOnly.skillsScore).toBe(0);
+  expect(locationOnly.locationScore).toBe(20);
+});
+
+test("fanout creates alert at threshold >= 70", async () => {
+  vi.useFakeTimers();
+  const t = convexTest(schema, modules);
+  const identity = t.withIdentity({
+    tokenIdentifier: "token|jobs-threshold-user",
+    name: "Threshold User",
+  });
+
+  await identity.mutation(api.users.upsertUser, {});
+  await identity.mutation(api.users.updateProfile, {
+    targetJobTitle: "Backend Engineer",
+    skills: ["TypeScript", "GraphQL"],
+    locationPreference: "remote",
+    locationCity: "Seattle",
+  });
+
+  const companyId = await createCompany(t);
+  await identity.mutation(api.trackedCompanies.track, { companyId });
+
+  await t.mutation(internal.jobs.createJob, {
+    companyId,
+    title: "Backend Engineer",
+    description: "Join our API team",
+    requirements: "TypeScript experience required",
+    location: "Remote",
+    salaryRange: "$150k-$180k",
+    employmentType: "Full-time",
+    applicationUrl: "https://example.com/jobs/backend",
+  });
+
+  await t.finishAllScheduledFunctions(() => {
+    vi.runAllTimers();
+  });
+
+  const alerts = await identity.query(api.jobAlerts.listMyAlerts, {});
+  expect(alerts).toHaveLength(1);
+  expect(alerts[0]?.relevanceScore).toBeGreaterThanOrEqual(70);
+  expect(alerts[0]?.relevanceScore).toBeLessThan(85);
+
+  vi.useRealTimers();
+});
+
+test("fanout schedules push at threshold >= 85 and skips alerts below 70", async () => {
+  vi.useFakeTimers();
+  const t = convexTest(schema, modules);
+  const identity = t.withIdentity({
+    tokenIdentifier: "token|jobs-push-user",
+    name: "Push User",
+  });
+
+  process.env.EXPO_PUSH_ACCESS_TOKEN = "test-token";
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify({ data: [{ status: "ok" }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+
+  await identity.mutation(api.users.upsertUser, {});
+  await identity.mutation(api.users.updateProfile, {
+    targetJobTitle: "Machine Learning Engineer",
+    skills: ["Python", "PyTorch"],
+    locationPreference: "remote",
+    locationCity: "Austin",
+  });
+  await identity.mutation(api.users.storePushToken, {
+    expoPushToken: "ExponentPushToken[test-user]",
+  });
+
+  const companyId = await createCompany(t);
+  await identity.mutation(api.trackedCompanies.track, { companyId });
+
+  await t.mutation(internal.jobs.createJob, {
+    companyId,
+    title: "Machine Learning Engineer",
+    description: "Own production model lifecycle with Python services",
+    requirements: "Strong PyTorch and Python expertise",
+    location: "Remote",
+    salaryRange: "$180k-$210k",
+    employmentType: "Full-time",
+    applicationUrl: "https://example.com/jobs/ml",
+  });
+
+  await t.finishAllScheduledFunctions(() => {
+    vi.runAllTimers();
+  });
+
+  const highAlerts = await identity.query(api.jobAlerts.listMyAlerts, {});
+  expect(highAlerts).toHaveLength(1);
+  expect(highAlerts[0]?.relevanceScore).toBeGreaterThanOrEqual(85);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  await t.mutation(internal.jobs.createJob, {
+    companyId,
+    title: "Sales Operations Manager",
+    description: "Own pipeline forecasting and CRM administration",
+    requirements: "Salesforce and RevOps expertise",
+    location: "Hybrid - Chicago, IL",
+    salaryRange: "$120k-$150k",
+    employmentType: "Full-time",
+    applicationUrl: "https://example.com/jobs/sales-ops",
+  });
+
+  await t.finishAllScheduledFunctions(() => {
+    vi.runAllTimers();
+  });
+
+  const allAlerts = await identity.query(api.jobAlerts.listMyAlerts, {});
+  expect(allAlerts).toHaveLength(1);
+
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});

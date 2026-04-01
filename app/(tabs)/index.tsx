@@ -1,0 +1,239 @@
+import { useMutation, useQuery } from "convex/react";
+import { router } from "expo-router";
+import { useMemo } from "react";
+import {
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  Pressable,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { InsightsBento } from "../../components/InsightsBento";
+import { JobAlertCard } from "../../components/JobAlertCard";
+import { TrackedCompanyChip } from "../../components/TrackedCompanyChip";
+import { GlassHeader } from "../../components/ui/GlassHeader";
+import { GridSurface } from "../../components/ui/GridSurface";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
+import { colors, fonts } from "../../constants/theme";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
+
+function SectionTitle({ title }: { title: string }) {
+  return <Text style={styles.sectionTitle}>{title}</Text>;
+}
+
+export default function DashboardScreen() {
+  const { user } = useCurrentUser();
+  const insets = useSafeAreaInsets();
+
+  const unreadAlerts = useQuery(api.jobAlerts.listMyUnreadAlerts) ?? [];
+  const allAlerts = useQuery(api.jobAlerts.listMyAlerts) ?? [];
+  const trackedCompanies = useQuery(api.trackedCompanies.listTrackedByMe) ?? [];
+  const alertCounts = useQuery(api.jobAlerts.getAlertCounts) ?? { total: 0, unread: 0 };
+
+  const markRead = useMutation(api.jobAlerts.markRead);
+
+  const marketEdgePercent = useMemo(() => {
+    if (trackedCompanies.length === 0) {
+      return 0;
+    }
+
+    const activeCompanyIds = new Set(allAlerts.map((alert) => String(alert.companyId)));
+    const companiesWithAlerts = trackedCompanies.filter((company) =>
+      activeCompanyIds.has(String(company._id)),
+    ).length;
+
+    return Math.round((companiesWithAlerts / trackedCompanies.length) * 100);
+  }, [allAlerts, trackedCompanies]);
+
+  const welcomeName = user?.name?.trim() || user?.email?.trim() || "there";
+
+  const onAlertPress = async (alertId: Id<"jobAlerts">, jobId: Id<"jobs">) => {
+    await markRead({ alertId });
+    router.push(`/job/${jobId}`);
+  };
+
+  return (
+    <View style={styles.screen}>
+      <GlassHeader title="Dream Board" />
+      <GridSurface>
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingTop: insets.top + 88, paddingBottom: 24 },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.hero}>
+            <Text style={styles.kicker}>Dashboard Status</Text>
+            <Text style={styles.heroTitle}>Welcome back, {welcomeName}.</Text>
+            <Text style={styles.heroBody}>
+              Your dream-board refreshes automatically when relevant roles are added.
+            </Text>
+          </View>
+
+          <View style={styles.section}>
+            <SectionTitle title="Highly Relevant Alerts" />
+            {unreadAlerts.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>No unread alerts right now</Text>
+                <Text style={styles.emptyBody}>
+                  Track more companies in Discover to grow your alert feed.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.alertList}>
+                {unreadAlerts.map((alert) => (
+                  <JobAlertCard alert={alert} key={alert._id} onPress={onAlertPress} />
+                ))}
+              </View>
+            )}
+          </View>
+
+          <View style={styles.section}>
+            <SectionTitle title="Tracked Companies" />
+            {trackedCompanies.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>No tracked companies yet</Text>
+                <Text style={styles.emptyBody}>
+                  Start following companies from Discover to build your board.
+                </Text>
+              </View>
+            ) : (
+              <FlatList
+                contentContainerStyle={styles.trackedList}
+                data={trackedCompanies}
+                horizontal
+                keyExtractor={(item) => item._id}
+                renderItem={({ item }) => (
+                  <TrackedCompanyChip
+                    company={item}
+                    onPress={(companyId) =>
+                      router.navigate(`/(tabs)/discover?companyId=${companyId}` as never)
+                    }
+                  />
+                )}
+                showsHorizontalScrollIndicator={false}
+              />
+            )}
+          </View>
+
+          <View style={styles.section}>
+            <SectionTitle title="Insights" />
+            <InsightsBento
+              activeLeads={alertCounts.unread}
+              marketEdgePercent={marketEdgePercent}
+            />
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.navigate("/(tabs)/discover")}
+            style={({ pressed }) => [styles.discoverLink, pressed && styles.discoverLinkPressed]}
+          >
+            <Text style={styles.discoverLinkLabel}>Discover More Companies</Text>
+          </Pressable>
+        </ScrollView>
+      </GridSurface>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: colors.surface,
+    flex: 1,
+  },
+  content: {
+    gap: 24,
+    paddingHorizontal: 20,
+  },
+  hero: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.1)",
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 18,
+  },
+  kicker: {
+    color: colors.secondary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 1,
+    marginBottom: 8,
+    textTransform: "uppercase",
+  },
+  heroTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.headline,
+    fontSize: 28,
+    letterSpacing: 0.4,
+    lineHeight: 32,
+    textTransform: "uppercase",
+  },
+  heroBody: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 10,
+  },
+  section: {
+    gap: 12,
+  },
+  sectionTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.headline,
+    fontSize: 20,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  alertList: {
+    gap: 10,
+  },
+  trackedList: {
+    gap: 10,
+    paddingRight: 8,
+  },
+  emptyCard: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.1)",
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+  },
+  emptyTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 14,
+  },
+  emptyBody: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 6,
+  },
+  discoverLink: {
+    alignItems: "center",
+    borderColor: "rgba(28,27,27,0.14)",
+    borderRadius: 9999,
+    borderWidth: 1,
+    marginTop: 2,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  discoverLinkPressed: {
+    opacity: 0.85,
+  },
+  discoverLinkLabel: {
+    color: colors.secondary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+});

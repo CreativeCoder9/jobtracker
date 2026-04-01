@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Kinetic Job - Define Your Target Roles</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container-low": "#f6f3f2",
+                        "on-secondary-fixed": "#001e2c",
+                        "tertiary": "#006576",
+                        "on-tertiary-fixed": "#001f26",
+                        "surface-dim": "#dcd9d9",
+                        "on-secondary-fixed-variant": "#004c69",
+                        "on-primary": "#ffffff",
+                        "primary-container": "#d24031",
+                        "on-tertiary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "surface-variant": "#e5e2e1",
+                        "on-error": "#ffffff",
+                        "outline-variant": "#e2beb9",
+                        "inverse-primary": "#ffb4a9",
+                        "on-tertiary-fixed-variant": "#004e5c",
+                        "surface-tint": "#b3291e",
+                        "inverse-surface": "#313030",
+                        "surface-container-lowest": "#ffffff",
+                        "on-secondary-container": "#004964",
+                        "primary-fixed": "#ffdad5",
+                        "on-secondary": "#ffffff",
+                        "secondary-fixed": "#c3e8ff",
+                        "tertiary-container": "#008095",
+                        "surface": "#fcf9f8",
+                        "error-container": "#ffdad6",
+                        "secondary-fixed-dim": "#7ad0ff",
+                        "background": "#fcf9f8",
+                        "on-primary-container": "#fffbff",
+                        "primary": "#af271c",
+                        "on-primary-fixed-variant": "#900d08",
+                        "outline": "#8e706c",
+                        "on-surface": "#1c1b1b",
+                        "on-tertiary-container": "#f9fdff",
+                        "error": "#ba1a1a",
+                        "on-primary-fixed": "#410000",
+                        "surface-container-highest": "#e5e2e1",
+                        "on-background": "#1c1b1b",
+                        "surface-container": "#f0edec",
+                        "primary-fixed-dim": "#ffb4a9",
+                        "tertiary-fixed": "#abedff",
+                        "inverse-on-surface": "#f3f0ef",
+                        "secondary-container": "#00bdfd",
+                        "tertiary-fixed-dim": "#6fd4ed",
+                        "secondary": "#00668a",
+                        "surface-container-high": "#ebe7e7",
+                        "on-surface-variant": "#5a413d",
+                        "surface-bright": "#fcf9f8"
+                    },
+                    fontFamily: {
+                        "headline": ["Epilogue"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    },
+                    borderRadius: {"DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        .grid-surface {
+            background-image: 
+                linear-gradient(to right, rgba(28, 27, 27, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(28, 27, 27, 0.03) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .bg-cta {
+            background: linear-gradient(135deg, #e04a3a 0%, #d24031 100%);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background font-body text-on-background grid-surface min-h-screen">
+<!-- TopAppBar -->
+<header class="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900/10 dark:border-zinc-100/10 flex justify-between items-center w-full px-6 h-16">
+<button class="text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors p-2 rounded-full scale-95 active:scale-90 transition-transform">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+<div class="font-bold uppercase tracking-tight text-zinc-900 dark:text-zinc-50 text-xl font-bold uppercase tracking-tighter text-orange-600 dark:text-orange-500">
+            KINETIC JOB
+        </div>
+<div class="w-8 h-8 rounded-full overflow-hidden border-2 border-orange-600/20">
+<img alt="user profile avatar" class="w-full h-full object-cover" data-alt="close-up portrait of a young professional woman with a confident expression in a bright modern office setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCdqvCTslmfMJA2Satuzwr4rMUam5khOlAeSGa7nK8m90bcNI6gAY1joEa19xOFis1Bj6haft-S2Qj7lYPAA-R-bQR1rj_cWpezqoCUY0Oj1EK5Wa5vPRqQSSd1AEQo4z-Hll99c8Ikr7Ykk3CZ5nWzbew-lIZzvjEMAubiLfqfnCFcnvHwzDpStYeCv_NaPg2HaXva-5Kh2hhHUsQnNQswKHOAuosK8mSaSuercbFSZHRUnN96ewEs4h4tnoqKt6EjHg2PuygbL3zr"/>
+</div>
+</header>
+<main class="pt-24 pb-32 px-6 max-w-lg mx-auto">
+<!-- Hero Section -->
+<section class="mb-10">
+<h1 class="font-headline font-extrabold text-[40px] leading-[0.95] uppercase text-zinc-900 tracking-tighter mb-4">
+                Define Your <br/><span class="text-primary">Target Roles</span>
+</h1>
+<p class="text-on-surface-variant text-lg font-medium leading-relaxed">
+                Configure your career trajectory. We'll synchronize our engine to match your precision.
+            </p>
+</section>
+<!-- Profile Setup Form Card -->
+<div class="bg-surface-container-lowest rounded-2xl p-6 border border-on-background/10 shadow-sm relative overflow-hidden">
+<div class="absolute top-0 right-0 w-32 h-32 bg-secondary/5 rounded-full -mr-16 -mt-16 blur-3xl"></div>
+<form class="space-y-8 relative z-10">
+<!-- Job Title Input -->
+<div class="space-y-2">
+<label class="font-headline font-bold uppercase text-xs tracking-widest text-zinc-500 block">Job Title</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" data-icon="work">work</span>
+<input class="w-full pl-12 pr-4 py-4 bg-surface-container rounded-md border-none focus:ring-2 focus:ring-secondary text-on-background placeholder:text-zinc-400 font-medium transition-all" placeholder="e.g. Senior Growth Designer" type="text"/>
+</div>
+</div>
+<!-- Skills Tag Cloud -->
+<div class="space-y-4">
+<label class="font-headline font-bold uppercase text-xs tracking-widest text-zinc-500 block">Top Skills</label>
+<div class="flex flex-wrap gap-2">
+<span class="bg-zinc-100 text-zinc-900 px-4 py-2 rounded-full text-sm font-bold border border-zinc-200 flex items-center gap-2">
+                            Product Design <span class="material-symbols-outlined text-xs" data-icon="close">close</span>
+</span>
+<span class="bg-zinc-100 text-zinc-900 px-4 py-2 rounded-full text-sm font-bold border border-zinc-200 flex items-center gap-2">
+                            Strategy <span class="material-symbols-outlined text-xs" data-icon="close">close</span>
+</span>
+<button class="border-2 border-dashed border-zinc-300 text-zinc-400 px-4 py-2 rounded-full text-sm font-bold hover:border-secondary hover:text-secondary transition-all flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span> Add Skill
+                        </button>
+</div>
+</div>
+<!-- Location Preference -->
+<div class="space-y-2">
+<label class="font-headline font-bold uppercase text-xs tracking-widest text-zinc-500 block">Location Preference</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" data-icon="location_on">location_on</span>
+<select class="w-full pl-12 pr-4 py-4 bg-surface-container rounded-md border-none focus:ring-2 focus:ring-secondary text-on-background font-medium appearance-none transition-all">
+<option>Remote Worldwide</option>
+<option>Hybrid (London, UK)</option>
+<option>On-site (New York, NY)</option>
+<option>European Union</option>
+</select>
+</div>
+</div>
+<!-- Primary CTA -->
+<button class="w-full bg-cta text-white font-headline font-bold uppercase tracking-widest py-5 rounded-full shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3" type="submit">
+                    Save Profile
+                    <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</form>
+</div>
+<!-- Secondary Info -->
+<div class="mt-8 flex items-start gap-4 p-4 rounded-2xl bg-secondary/5 border border-secondary/10">
+<span class="material-symbols-outlined text-secondary" data-icon="info">info</span>
+<p class="text-sm text-on-secondary-container leading-relaxed">
+                Our algorithm prioritizes high-growth studios and boutique agencies that match your kinetic profile. You can update these at any time in settings.
+            </p>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md border-t border-zinc-900/10 dark:border-zinc-100/10 flex justify-around items-center px-4 py-3 pb-safe">
+<!-- Dashboard (Inactive) -->
+<a class="flex flex-col items-center justify-center text-zinc-500 px-6 py-1.5 hover:text-orange-500 transition-all scale-105 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-bold uppercase text-[10px] tracking-widest mt-1">Dashboard</span>
+</a>
+<!-- Discover (Inactive) -->
+<a class="flex flex-col items-center justify-center text-zinc-500 px-6 py-1.5 hover:text-orange-500 transition-all scale-105 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+<span class="font-bold uppercase text-[10px] tracking-widest mt-1">Discover</span>
+</a>
+<!-- Profile (Active) -->
+<a class="flex flex-col items-center justify-center bg-orange-600 text-white rounded-full px-6 py-1.5 scale-105 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="person" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-bold uppercase text-[10px] tracking-widest mt-1">Profile</span>
+</a>
+</nav>
+</body></html>

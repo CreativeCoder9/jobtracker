@@ -1,0 +1,73 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+export default defineSchema({
+  users: defineTable({
+    tokenIdentifier: v.string(),
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+    avatarUrl: v.optional(v.string()),
+    targetJobTitle: v.optional(v.string()),
+    skills: v.optional(v.array(v.string())),
+    locationPreference: v.optional(
+      v.union(v.literal("remote"), v.literal("hybrid"), v.literal("onsite")),
+    ),
+    locationCity: v.optional(v.string()),
+    expoPushToken: v.optional(v.string()),
+  }).index("by_token_identifier", ["tokenIdentifier"]),
+
+  companies: defineTable({
+    name: v.string(),
+    industry: v.string(),
+    description: v.string(),
+    logoUrl: v.optional(v.string()),
+    location: v.optional(v.string()),
+    followerCount: v.number(),
+    openRoleCount: v.number(),
+    isSpotlight: v.boolean(),
+    tags: v.array(v.string()),
+  })
+    .index("by_name", ["name"])
+    .searchIndex("search_companies", {
+      searchField: "name",
+      filterFields: ["industry"],
+    }),
+
+  jobs: defineTable({
+    companyId: v.id("companies"),
+    title: v.string(),
+    description: v.string(),
+    requirements: v.string(),
+    location: v.string(),
+    salaryRange: v.optional(v.string()),
+    employmentType: v.string(),
+    applicationUrl: v.string(),
+  }).index("by_company", ["companyId"]),
+
+  trackedCompanies: defineTable({
+    userId: v.id("users"),
+    companyId: v.id("companies"),
+  })
+    .index("by_company", ["companyId"])
+    .index("by_user", ["userId"])
+    .index("by_user_and_company", ["userId", "companyId"]),
+
+  jobAlerts: defineTable({
+    userId: v.id("users"),
+    jobId: v.id("jobs"),
+    companyId: v.id("companies"),
+    relevanceScore: v.number(),
+    matchReasons: v.array(v.string()),
+    isRead: v.boolean(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_and_read", ["userId", "isRead"])
+    .index("by_user_and_job", ["userId", "jobId"]),
+
+  savedJobs: defineTable({
+    userId: v.id("users"),
+    jobId: v.id("jobs"),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_and_job", ["userId", "jobId"]),
+});

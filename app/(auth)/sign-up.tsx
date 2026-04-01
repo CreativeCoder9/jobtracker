@@ -1,0 +1,265 @@
+import { useSignUp } from "@clerk/clerk-expo";
+import { Link, router } from "expo-router";
+import { useMemo, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
+import { GridSurface } from "../../components/ui/GridSurface";
+import { colors, fonts, radius } from "../../constants/theme";
+
+type SignUpStage = "register" | "verify";
+
+export default function SignUpScreen() {
+  const { isLoaded, signUp, setActive } = useSignUp();
+  const [stage, setStage] = useState<SignUpStage>("register");
+  const [emailAddress, setEmailAddress] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const canRegister = useMemo(() => {
+    return emailAddress.trim().length > 0 && password.length >= 8 && !isSubmitting;
+  }, [emailAddress, password, isSubmitting]);
+
+  const canVerify = useMemo(() => {
+    return code.trim().length === 6 && !isSubmitting;
+  }, [code, isSubmitting]);
+
+  const handleSignUp = async () => {
+    if (!isLoaded || !canRegister) {
+      return;
+    }
+
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      await signUp.create({
+        emailAddress: emailAddress.trim(),
+        password,
+      });
+      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+      setStage("verify");
+    } catch (err: any) {
+      const firstError = err?.errors?.[0]?.message as string | undefined;
+      setError(firstError ?? "Unable to create account right now.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVerify = async () => {
+    if (!isLoaded || !canVerify) {
+      return;
+    }
+
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const result = await signUp.attemptEmailAddressVerification({
+        code: code.trim(),
+      });
+
+      if (result.status === "complete") {
+        await setActive({ session: result.createdSessionId });
+        router.replace("/(tabs)");
+      } else {
+        setError("Verification is incomplete. Please try again.");
+      }
+    } catch (err: any) {
+      const firstError = err?.errors?.[0]?.message as string | undefined;
+      setError(firstError ?? "Invalid verification code.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <GridSurface>
+      <SafeAreaView style={styles.safeArea}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.keyboardView}
+        >
+          <View style={styles.container}>
+            <View style={styles.header}>
+              <Text style={styles.eyebrow}>Kinetic Career Stack</Text>
+              <Text style={styles.title}>{stage === "register" ? "Sign Up" : "Verify Email"}</Text>
+              <Text style={styles.subtitle}>
+                {stage === "register"
+                  ? "Create your account to start tracking companies and relevant job drops."
+                  : "Enter the 6-digit code we sent to your inbox to activate your account."}
+              </Text>
+            </View>
+
+            <Card style={styles.card}>
+              {stage === "register" ? (
+                <>
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.label}>Email</Text>
+                    <TextInput
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      keyboardType="email-address"
+                      onChangeText={setEmailAddress}
+                      placeholder="you@company.com"
+                      placeholderTextColor={colors.onSurfaceVariant}
+                      style={styles.input}
+                      value={emailAddress}
+                    />
+                  </View>
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.label}>Password</Text>
+                    <TextInput
+                      autoCapitalize="none"
+                      onChangeText={setPassword}
+                      placeholder="Minimum 8 characters"
+                      placeholderTextColor={colors.onSurfaceVariant}
+                      secureTextEntry
+                      style={styles.input}
+                      value={password}
+                    />
+                  </View>
+                  {error ? <Text style={styles.error}>{error}</Text> : null}
+                  <Button
+                    disabled={!canRegister}
+                    label={isSubmitting ? "Creating..." : "Create Account"}
+                    onPress={handleSignUp}
+                  />
+                </>
+              ) : (
+                <>
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.label}>Verification Code</Text>
+                    <TextInput
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      onChangeText={setCode}
+                      placeholder="123456"
+                      placeholderTextColor={colors.onSurfaceVariant}
+                      style={styles.input}
+                      value={code}
+                    />
+                  </View>
+                  {error ? <Text style={styles.error}>{error}</Text> : null}
+                  <Button
+                    disabled={!canVerify}
+                    label={isSubmitting ? "Verifying..." : "Verify Email"}
+                    onPress={handleVerify}
+                  />
+                </>
+              )}
+            </Card>
+
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>Already have an account?</Text>
+              <Link asChild href="/(auth)/sign-in">
+                <Pressable>
+                  <Text style={styles.footerLink}>Sign in</Text>
+                </Pressable>
+              </Link>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </GridSurface>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+  keyboardView: {
+    flex: 1,
+  },
+  container: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 24,
+  },
+  header: {
+    marginBottom: 24,
+  },
+  eyebrow: {
+    color: colors.secondary,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    letterSpacing: 1.4,
+    marginBottom: 8,
+    textTransform: "uppercase",
+  },
+  title: {
+    color: colors.onSurface,
+    fontFamily: fonts.headline,
+    fontSize: 40,
+    letterSpacing: 0.6,
+    marginBottom: 8,
+    textTransform: "uppercase",
+  },
+  subtitle: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 22,
+    maxWidth: 330,
+  },
+  card: {
+    gap: 16,
+  },
+  fieldGroup: {
+    gap: 8,
+  },
+  label: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  input: {
+    backgroundColor: colors.surfaceContainerLow,
+    borderColor: "rgba(28,27,27,0.12)",
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    color: colors.onSurface,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  error: {
+    color: colors.error,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 13,
+  },
+  footer: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    marginTop: 20,
+  },
+  footerText: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 14,
+  },
+  footerLink: {
+    color: colors.secondary,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 14,
+  },
+});

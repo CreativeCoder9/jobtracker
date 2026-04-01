@@ -1,0 +1,354 @@
+import { v } from "convex/values";
+import { internal } from "./_generated/api";
+import { Doc, Id } from "./_generated/dataModel";
+import { internalMutation, mutation, query } from "./_generated/server";
+
+type RelevanceScore = {
+  score: number;
+  titleScore: number;
+  skillsScore: number;
+  locationScore: number;
+  matchReasons: string[];
+};
+
+function tokenize(value: string): string[] {
+  return value
+    .toLowerCase()
+    .split(/[^a-z0-9]+/g)
+    .map((token) => token.trim())
+    .filter((token) => token.length > 0);
+}
+
+function calculateTitleScore(jobTitle: string, targetJobTitle?: string): number {
+  if (!targetJobTitle) {
+    return 0;
+  }
+
+  const jobTokens = new Set(tokenize(jobTitle));
+  const userTokens = new Set(tokenize(targetJobTitle));
+  if (jobTokens.size === 0 || userTokens.size === 0) {
+    return 0;
+  }
+
+  let intersection = 0;
+  for (const token of userTokens) {
+    if (jobTokens.has(token)) {
+      intersection += 1;
+    }
+  }
+
+  const union = new Set([...jobTokens, ...userTokens]).size;
+  const jaccard = union === 0 ? 0 : intersection / union;
+  return Math.round(jaccard * 40);
+}
+
+function calculateSkillsScore(
+  textCorpus: string,
+  skills?: string[],
+): { score: number; topSkill: string | null } {
+  if (!skills || skills.length === 0) {
+    return { score: 0, topSkill: null };
+  }
+
+  const normalizedCorpus = textCorpus.toLowerCase();
+  let matchedCount = 0;
+  let topSkill: string | null = null;
+
+  for (const skill of skills) {
+    const normalizedSkill = skill.trim().toLowerCase();
+    if (!normalizedSkill) {
+      continue;
+    }
+    if (normalizedCorpus.includes(normalizedSkill)) {
+      matchedCount += 1;
+      if (!topSkill) {
+        topSkill = skill;
+      }
+    }
+  }
+
+  const ratio = Math.min(matchedCount / Math.max(skills.length, 1), 1);
+  return { score: Math.round(ratio * 40), topSkill };
+}
+
+function calculateLocationScore(
+  jobLocation: string,
+  locationPreference?: "remote" | "hybrid" | "onsite",
+  locationCity?: string,
+): number {
+  const normalizedLocation = jobLocation.toLowerCase();
+
+  if (locationPreference === "remote" && normalizedLocation.includes("remote")) {
+    return 20;
+  }
+
+  if (locationPreference === "hybrid" && normalizedLocation.includes("hybrid")) {
+    return 20;
+  }
+
+  if (
+    locationPreference === "onsite" &&
+    locationCity &&
+    normalizedLocation.includes(locationCity.toLowerCase())
+  ) {
+    return 20;
+  }
+
+  return 0;
+}
+
+export function calculateRelevance(
+  job: Pick<Doc<"jobs">, "title" | "description" | "requirements" | "location">,
+  user: Pick<
+    Doc<"users">,
+    "targetJobTitle" | "skills" | "locationPreference" | "locationCity"
+  >,
+): RelevanceScore {
+  const titleScore = calculateTitleScore(job.title, user.targetJobTitle);
+  const skills = calculateSkillsScore(
+    `${job.title} ${job.requirements} ${job.description}`,
+    user.skills,
+  );
+  const locationScore = calculateLocationScore(
+    job.location,
+    user.locationPreference,
+    user.locationCity,
+  );
+
+  const score = Math.round(titleScore + skills.score + locationScore);
+
+  const reasonCandidates = [
+    {
+      points: titleScore,
+      reason:
+        titleScore >= 20 && user.targetJobTitle
+          ? `Your target role '${user.targetJobTitle}' aligns with this position`
+          : null,
+      priority: 0,
+    },
+    {
+      points: skills.score,
+      reason: skills.topSkill
+        ? `Your skill in ${skills.topSkill} is directly mentioned in this role`
+        : null,
+      priority: 1,
+    },
+    {
+      points: locationScore,
+      reason:
+        locationScore === 20 && user.locationPreference
+          ? `This role matches your ${user.locationPreference} preference`
+          : null,
+      priority: 2,
+    },
+  ]
+    .filter((candidate) => candidate.reason !== null)
+    .sort((a, b) => {
+      if (b.points !== a.points) {
+        return b.points - a.points;
+      }
+      return a.priority - b.priority;
+    });
+
+  const matchReasons = reasonCandidates
+    .slice(0, 2)
+    .map((candidate) => candidate.reason ?? "");
+
+  return {
+    score,
+    titleScore,
+    skillsScore: skills.score,
+    locationScore,
+    matchReasons,
+  };
+}
+
+export const getById = query({
+  args: {
+    jobId: v.id("jobs"),
+  },
+  handler: async (ctx, args) => {
+    const job = await ctx.db.get(args.jobId);
+    if (!job) {
+      return null;
+    }
+
+    const company = await ctx.db.get(job.companyId);
+    return {
+      ...job,
+      company,
+    };
+  },
+});
+
+export const listByCompany = query({
+  args: {
+    companyId: v.id("companies"),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("jobs")
+      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
+      .order("desc")
+      .take(20);
+  },
+});
+
+export const createJob = internalMutation({
+  args: {
+    companyId: v.id("companies"),
+    title: v.string(),
+    description: v.string(),
+    requirements: v.string(),
+    location: v.string(),
+    salaryRange: v.optional(v.string()),
+    employmentType: v.string(),
+    applicationUrl: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const company = await ctx.db.get(args.companyId);
+    if (!company) {
+      throw new Error("Company not found");
+    }
+
+    const jobId = await ctx.db.insert("jobs", {
+      companyId: args.companyId,
+      title: args.title,
+      description: args.description,
+      requirements: args.requirements,
+      location: args.location,
+      salaryRange: args.salaryRange,
+      employmentType: args.employmentType,
+      applicationUrl: args.applicationUrl,
+    });
+
+    await ctx.db.patch(company._id, {
+      openRoleCount: company.openRoleCount + 1,
+    });
+
+    await ctx.scheduler.runAfter(0, internal.jobs.fanoutAlerts, {
+      companyId: args.companyId,
+      jobId,
+      offset: 0,
+    });
+
+    return jobId;
+  },
+});
+
+export const fanoutAlerts = internalMutation({
+  args: {
+    companyId: v.id("companies"),
+    jobId: v.id("jobs"),
+    offset: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const job = await ctx.db.get(args.jobId);
+    if (!job || job.companyId !== args.companyId) {
+      return { processed: 0, scheduledNextBatch: false };
+    }
+
+    const company = await ctx.db.get(args.companyId);
+    if (!company) {
+      return { processed: 0, scheduledNextBatch: false };
+    }
+
+    const offset = args.offset ?? 0;
+    const batchSize = 50;
+    let skipped = 0;
+    let processed = 0;
+    let hasMore = false;
+    const trackers: Doc<"trackedCompanies">[] = [];
+
+    for await (const tracked of ctx.db
+      .query("trackedCompanies")
+      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))) {
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      if (trackers.length >= batchSize) {
+        hasMore = true;
+        break;
+      }
+      trackers.push(tracked);
+    }
+
+    for (const tracked of trackers) {
+      const user = await ctx.db.get(tracked.userId);
+      if (!user) {
+        continue;
+      }
+
+      const existingAlert = await ctx.db
+        .query("jobAlerts")
+        .withIndex("by_user_and_job", (q) =>
+          q.eq("userId", user._id).eq("jobId", args.jobId),
+        )
+        .unique();
+      if (existingAlert) {
+        processed += 1;
+        continue;
+      }
+
+      const relevance = calculateRelevance(job, user);
+      if (relevance.score < 70) {
+        processed += 1;
+        continue;
+      }
+
+      await ctx.db.insert("jobAlerts", {
+        userId: user._id,
+        jobId: args.jobId,
+        companyId: args.companyId,
+        relevanceScore: relevance.score,
+        matchReasons: relevance.matchReasons,
+        isRead: false,
+      });
+
+      if (relevance.score >= 85 && user.expoPushToken) {
+        await ctx.scheduler.runAfter(0, internal.notifications.sendPushNotification, {
+          expoPushToken: user.expoPushToken,
+          title: `${company.name} posted a new role`,
+          body: `${job.title} looks highly relevant to your profile.`,
+          jobId: job._id,
+        });
+      }
+
+      processed += 1;
+    }
+
+    if (hasMore) {
+      await ctx.scheduler.runAfter(0, internal.jobs.fanoutAlerts, {
+        companyId: args.companyId,
+        jobId: args.jobId,
+        offset: offset + batchSize,
+      });
+    }
+
+    return {
+      processed,
+      scheduledNextBatch: hasMore,
+    };
+  },
+});
+
+export const adminCreateJob = mutation({
+  args: {
+    companyId: v.id("companies"),
+    title: v.string(),
+    description: v.string(),
+    requirements: v.string(),
+    location: v.string(),
+    salaryRange: v.optional(v.string()),
+    employmentType: v.string(),
+    applicationUrl: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const createdJobId: Id<"jobs"> = await ctx.runMutation(
+      internal.jobs.createJob,
+      args,
+    );
+    return createdJobId;
+  },
+});
