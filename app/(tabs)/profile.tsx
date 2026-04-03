@@ -38,6 +38,8 @@ export default function ProfileScreen() {
   const updateProfile = useMutation(api.users.updateProfile);
   const savedJobs = useQuery(api.savedJobs.listMySaved) ?? [];
 
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [targetJobTitle, setTargetJobTitle] = useState("");
   const [skills, setSkills] = useState<string[]>([]);
   const [skillInput, setSkillInput] = useState("");
@@ -55,6 +57,8 @@ export default function ProfileScreen() {
       return;
     }
 
+    setFirstName(user.firstName ?? "");
+    setLastName(user.lastName ?? "");
     setTargetJobTitle(user.targetJobTitle ?? "");
     setSkills(user.skills ?? []);
     setLocationPreference(user.locationPreference ?? "remote");
@@ -95,10 +99,16 @@ export default function ProfileScreen() {
       setSaveState("idle");
 
       if (!user) {
-        await upsertUser({});
+        await upsertUser({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          name: `${firstName.trim()} ${lastName.trim()}`.trim() || undefined,
+        });
       }
 
       await updateProfile({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         targetJobTitle: targetJobTitle.trim(),
         skills,
         locationPreference,
@@ -149,6 +159,37 @@ export default function ProfileScreen() {
           </Card>
 
           <Card style={styles.formCard}>
+            <View style={styles.nameRow}>
+              <View style={[styles.formGroup, styles.nameField]}>
+                <Text style={styles.label}>First Name</Text>
+                <TextInput
+                  autoCapitalize="words"
+                  onChangeText={(value) => {
+                    setFirstName(value);
+                    resetSaveState();
+                  }}
+                  placeholder="First name"
+                  placeholderTextColor={colors.outline}
+                  style={styles.input}
+                  value={firstName}
+                />
+              </View>
+              <View style={[styles.formGroup, styles.nameField]}>
+                <Text style={styles.label}>Last Name</Text>
+                <TextInput
+                  autoCapitalize="words"
+                  onChangeText={(value) => {
+                    setLastName(value);
+                    resetSaveState();
+                  }}
+                  placeholder="Last name"
+                  placeholderTextColor={colors.outline}
+                  style={styles.input}
+                  value={lastName}
+                />
+              </View>
+            </View>
+
             <View style={styles.formGroup}>
               <Text style={styles.label}>Target Job Title</Text>
               <TextInput
@@ -328,6 +369,13 @@ const styles = StyleSheet.create({
   },
   formCard: {
     gap: 18,
+  },
+  nameRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  nameField: {
+    flex: 1,
   },
   formGroup: {
     gap: 10,

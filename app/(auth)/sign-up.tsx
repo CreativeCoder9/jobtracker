@@ -1,6 +1,6 @@
 import { useSignUp } from "@clerk/clerk-expo";
 import { Link, router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -22,6 +22,8 @@ type SignUpStage = "register" | "verify";
 export default function SignUpScreen() {
   const { isLoaded, signUp, setActive } = useSignUp();
   const [stage, setStage] = useState<SignUpStage>("register");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [emailAddress, setEmailAddress] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -33,8 +35,8 @@ export default function SignUpScreen() {
       return;
     }
 
-    if (!emailAddress.trim() || !password) {
-      setError("Please fill in both email and password.");
+    if (!firstName.trim() || !lastName.trim() || !emailAddress.trim() || !password) {
+      setError("Please fill in first name, last name, email, and password.");
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress)) {
@@ -50,6 +52,8 @@ export default function SignUpScreen() {
     setIsSubmitting(true);
     try {
       await signUp.create({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         emailAddress: emailAddress.trim(),
         password,
       });
@@ -127,6 +131,30 @@ export default function SignUpScreen() {
             <Card style={styles.card}>
               {stage === "register" ? (
                 <>
+                  <View style={styles.nameRow}>
+                    <View style={[styles.fieldGroup, styles.nameField]}>
+                      <Text style={styles.label}>First Name</Text>
+                      <TextInput
+                        autoCapitalize="words"
+                        onChangeText={setFirstName}
+                        placeholder="Avery"
+                        placeholderTextColor={colors.onSurfaceVariant}
+                        style={styles.input}
+                        value={firstName}
+                      />
+                    </View>
+                    <View style={[styles.fieldGroup, styles.nameField]}>
+                      <Text style={styles.label}>Last Name</Text>
+                      <TextInput
+                        autoCapitalize="words"
+                        onChangeText={setLastName}
+                        placeholder="Chen"
+                        placeholderTextColor={colors.onSurfaceVariant}
+                        style={styles.input}
+                        value={lastName}
+                      />
+                    </View>
+                  </View>
                   <View style={styles.fieldGroup}>
                     <Text style={styles.label}>Email</Text>
                     <TextInput
@@ -246,6 +274,13 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: 16,
+  },
+  nameRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  nameField: {
+    flex: 1,
   },
   fieldGroup: {
     gap: 8,

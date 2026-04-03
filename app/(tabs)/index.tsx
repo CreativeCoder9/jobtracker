@@ -49,7 +49,8 @@ export default function DashboardScreen() {
     return Math.round((companiesWithAlerts / trackedCompanies.length) * 100);
   }, [allAlerts, trackedCompanies]);
 
-  const welcomeName = user?.name?.trim() || user?.email?.trim() || "there";
+  const welcomeName =
+    user?.firstName?.trim() || user?.name?.trim() || user?.email?.trim() || "there";
 
   const onAlertPress = async (alertId: Id<"jobAlerts">, jobId: Id<"jobs">) => {
     await markRead({ alertId });

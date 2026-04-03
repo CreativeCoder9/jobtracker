@@ -5,6 +5,8 @@ export default defineSchema({
   users: defineTable({
     tokenIdentifier: v.string(),
     name: v.optional(v.string()),
+    firstName: v.optional(v.string()),
+    lastName: v.optional(v.string()),
     email: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),
     targetJobTitle: v.optional(v.string()),

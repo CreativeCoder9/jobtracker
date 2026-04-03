@@ -34,13 +34,19 @@ export function useCurrentUser() {
     }
 
     const clerkName = clerkUser?.fullName ?? undefined;
+    const clerkFirstName = clerkUser?.firstName ?? undefined;
+    const clerkLastName = clerkUser?.lastName ?? undefined;
     const clerkEmail = clerkUser?.primaryEmailAddress?.emailAddress ?? undefined;
     const clerkAvatarUrl = clerkUser?.imageUrl ?? undefined;
 
     const shouldCreateUser = user === null;
     const shouldBackfillProfile =
       user !== null &&
-      ((clerkEmail && !user.email) || (clerkName && !user.name) || (clerkAvatarUrl && !user.avatarUrl));
+      ((clerkEmail && !user.email) ||
+        (clerkName && !user.name) ||
+        (clerkFirstName && !user.firstName) ||
+        (clerkLastName && !user.lastName) ||
+        (clerkAvatarUrl && !user.avatarUrl));
 
     if (!shouldCreateUser && !shouldBackfillProfile) {
       return;
@@ -49,6 +55,8 @@ export function useCurrentUser() {
     didUpsertRef.current = true;
     void upsertUser({
       name: clerkName,
+      firstName: clerkFirstName,
+      lastName: clerkLastName,
       email: clerkEmail,
       avatarUrl: clerkAvatarUrl,
     }).catch((error: unknown) => {
