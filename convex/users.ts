@@ -2,8 +2,12 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
 export const upsertUser = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: {
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+    avatarUrl: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
       throw new Error("Not authenticated");
@@ -22,14 +26,18 @@ export const upsertUser = mutation({
       avatarUrl?: string;
     } = {};
 
-    if (identity.name) {
-      nextProfile.name = identity.name;
+    const resolvedName = identity.name ?? args.name;
+    const resolvedEmail = identity.email ?? args.email;
+    const resolvedAvatarUrl = identity.pictureUrl ?? args.avatarUrl;
+
+    if (resolvedName) {
+      nextProfile.name = resolvedName;
     }
-    if (identity.email) {
-      nextProfile.email = identity.email;
+    if (resolvedEmail) {
+      nextProfile.email = resolvedEmail;
     }
-    if (identity.pictureUrl) {
-      nextProfile.avatarUrl = identity.pictureUrl;
+    if (resolvedAvatarUrl) {
+      nextProfile.avatarUrl = resolvedAvatarUrl;
     }
 
     if (existing) {
@@ -85,11 +93,11 @@ export const updateProfile = mutation({
       )
       .unique();
 
-    if (!user) {
-      throw new Error("User profile not found");
-    }
-
     const patch: {
+      tokenIdentifier?: string;
+      name?: string;
+      email?: string;
+      avatarUrl?: string;
       targetJobTitle?: string;
       skills?: string[];
       locationPreference?: "remote" | "hybrid" | "onsite";
@@ -107,6 +115,23 @@ export const updateProfile = mutation({
     }
     if (args.locationCity !== undefined) {
       patch.locationCity = args.locationCity;
+    }
+
+    if (!user) {
+      if (identity.name) {
+        patch.name = identity.name;
+      }
+      if (identity.email) {
+        patch.email = identity.email;
+      }
+      if (identity.pictureUrl) {
+        patch.avatarUrl = identity.pictureUrl;
+      }
+
+      return await ctx.db.insert("users", {
+        tokenIdentifier: identity.tokenIdentifier,
+        ...patch,
+      });
     }
 
     if (Object.keys(patch).length > 0) {

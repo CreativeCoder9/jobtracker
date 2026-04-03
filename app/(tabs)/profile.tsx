@@ -1,4 +1,6 @@
+import { useClerk } from "@clerk/clerk-expo";
 import { useMutation, useQuery } from "convex/react";
+import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   Pressable,
@@ -29,8 +31,10 @@ const locationOptions = [
 export default function ProfileScreen() {
   usePushNotifications();
 
+  const { signOut } = useClerk();
   const insets = useSafeAreaInsets();
   const { user, isLoading } = useCurrentUser();
+  const upsertUser = useMutation(api.users.upsertUser);
   const updateProfile = useMutation(api.users.updateProfile);
   const savedJobs = useQuery(api.savedJobs.listMySaved) ?? [];
 
@@ -41,6 +45,7 @@ export default function ProfileScreen() {
     useState<"remote" | "hybrid" | "onsite">("remote");
   const [locationCity, setLocationCity] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "error">("idle");
 
   const userKey = useMemo(() => user?._id ?? null, [user?._id]);
@@ -85,13 +90,13 @@ export default function ProfileScreen() {
   };
 
   const onSave = async () => {
-    if (!user) {
-      return;
-    }
-
     try {
       setIsSaving(true);
       setSaveState("idle");
+
+      if (!user) {
+        await upsertUser({});
+      }
 
       await updateProfile({
         targetJobTitle: targetJobTitle.trim(),
@@ -109,7 +114,19 @@ export default function ProfileScreen() {
     }
   };
 
-  const isSaveDisabled = isLoading || !user || isSaving;
+  const onSignOut = async () => {
+    try {
+      setIsSigningOut(true);
+      await signOut();
+      router.replace("/(auth)/sign-in");
+    } catch (error) {
+      console.error("Failed to sign out", error);
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
+  const isSaveDisabled = isLoading || isSaving;
 
   return (
     <View style={styles.screen}>
@@ -240,6 +257,12 @@ export default function ProfileScreen() {
               disabled={isSaveDisabled}
               label={isSaving ? "Saving..." : "Save Profile"}
               onPress={onSave}
+            />
+            <Button
+              disabled={isSigningOut}
+              label={isSigningOut ? "Signing Out..." : "Sign Out"}
+              onPress={onSignOut}
+              variant="ghost"
             />
           </Card>
 

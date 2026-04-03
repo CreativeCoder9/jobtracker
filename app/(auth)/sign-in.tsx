@@ -25,12 +25,21 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const canSubmit = useMemo(() => {
-    return emailAddress.trim().length > 0 && password.length >= 8 && !isSubmitting;
-  }, [emailAddress, password, isSubmitting]);
-
   const handleSignIn = async () => {
-    if (!isLoaded || !canSubmit) {
+    if (!isLoaded) {
+      return;
+    }
+
+    if (!emailAddress.trim() || !password) {
+      setError("Please fill in both email and password.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
       return;
     }
 
@@ -91,6 +100,7 @@ export default function SignInScreen() {
                 <TextInput
                   autoCapitalize="none"
                   onChangeText={setPassword}
+                  onSubmitEditing={handleSignIn}
                   placeholder="Minimum 8 characters"
                   placeholderTextColor={colors.onSurfaceVariant}
                   secureTextEntry
@@ -100,8 +110,9 @@ export default function SignInScreen() {
               </View>
 
               {error ? <Text style={styles.error}>{error}</Text> : null}
+              <View nativeID="clerk-captcha" />
 
-              <Button disabled={!canSubmit} label={isSubmitting ? "Signing In..." : "Sign In"} onPress={handleSignIn} />
+              <Button disabled={isSubmitting} label={isSubmitting ? "Signing In..." : "Sign In"} onPress={handleSignIn} />
 
               {!isLoaded ? (
                 <View style={styles.loadingRow}>

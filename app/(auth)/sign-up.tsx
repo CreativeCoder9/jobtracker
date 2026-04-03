@@ -28,16 +28,21 @@ export default function SignUpScreen() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const canRegister = useMemo(() => {
-    return emailAddress.trim().length > 0 && password.length >= 8 && !isSubmitting;
-  }, [emailAddress, password, isSubmitting]);
-
-  const canVerify = useMemo(() => {
-    return code.trim().length === 6 && !isSubmitting;
-  }, [code, isSubmitting]);
-
   const handleSignUp = async () => {
-    if (!isLoaded || !canRegister) {
+    if (!isLoaded) {
+      return;
+    }
+
+    if (!emailAddress.trim() || !password) {
+      setError("Please fill in both email and password.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
       return;
     }
 
@@ -59,7 +64,12 @@ export default function SignUpScreen() {
   };
 
   const handleVerify = async () => {
-    if (!isLoaded || !canVerify) {
+    if (!isLoaded) {
+      return;
+    }
+
+    if (!code || code.trim().length !== 6) {
+      setError("Please enter the 6-digit verification code.");
       return;
     }
 
@@ -81,6 +91,18 @@ export default function SignUpScreen() {
       setError(firstError ?? "Invalid verification code.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!isLoaded) return;
+    setError(null);
+    try {
+      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+      setError("Verification code resent. Check your inbox and spam folder.");
+    } catch (err: any) {
+      const firstError = err?.errors?.[0]?.message as string | undefined;
+      setError(firstError ?? "Unable to resend code.");
     }
   };
 
@@ -123,6 +145,7 @@ export default function SignUpScreen() {
                     <TextInput
                       autoCapitalize="none"
                       onChangeText={setPassword}
+                      onSubmitEditing={handleSignUp}
                       placeholder="Minimum 8 characters"
                       placeholderTextColor={colors.onSurfaceVariant}
                       secureTextEntry
@@ -131,8 +154,9 @@ export default function SignUpScreen() {
                     />
                   </View>
                   {error ? <Text style={styles.error}>{error}</Text> : null}
+                  <View nativeID="clerk-captcha" />
                   <Button
-                    disabled={!canRegister}
+                    disabled={isSubmitting}
                     label={isSubmitting ? "Creating..." : "Create Account"}
                     onPress={handleSignUp}
                   />
@@ -145,6 +169,7 @@ export default function SignUpScreen() {
                       keyboardType="number-pad"
                       maxLength={6}
                       onChangeText={setCode}
+                      onSubmitEditing={handleVerify}
                       placeholder="123456"
                       placeholderTextColor={colors.onSurfaceVariant}
                       style={styles.input}
@@ -152,11 +177,15 @@ export default function SignUpScreen() {
                     />
                   </View>
                   {error ? <Text style={styles.error}>{error}</Text> : null}
+                  <View nativeID="clerk-captcha" />
                   <Button
-                    disabled={!canVerify}
+                    disabled={isSubmitting}
                     label={isSubmitting ? "Verifying..." : "Verify Email"}
                     onPress={handleVerify}
                   />
+                  <Pressable onPress={handleResendCode} style={{ alignItems: "center", marginTop: 12 }}>
+                    <Text style={styles.footerLink}>Resend Code</Text>
+                  </Pressable>
                 </>
               )}
             </Card>
