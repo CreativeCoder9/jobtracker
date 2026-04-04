@@ -51,6 +51,7 @@ export default function DashboardScreen() {
 
   const welcomeName =
     user?.firstName?.trim() || user?.name?.trim() || user?.email?.trim() || "there";
+  const targetRoleLabel = user?.targetJobTitle?.trim() ?? "";
 
   const onAlertPress = async (alertId: Id<"jobAlerts">, jobId: Id<"jobs">) => {
     await markRead({ alertId });
@@ -74,6 +75,25 @@ export default function DashboardScreen() {
             <Text style={styles.heroBody}>
               Your dream-board refreshes automatically when relevant roles are added.
             </Text>
+            <View style={styles.targetRoleRow}>
+              <Text style={styles.targetRoleCaption}>Target Role</Text>
+              {targetRoleLabel ? (
+                <View style={styles.targetRoleBadge}>
+                  <Text style={styles.targetRoleBadgeLabel}>{targetRoleLabel}</Text>
+                </View>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.navigate("/(tabs)/profile")}
+                  style={({ pressed }) => [
+                    styles.targetRoleMissingLink,
+                    pressed && styles.discoverLinkPressed,
+                  ]}
+                >
+                  <Text style={styles.targetRoleMissingLinkLabel}>Set target role</Text>
+                </Pressable>
+              )}
+            </View>
           </View>
 
           <View style={styles.section}>
@@ -181,6 +201,46 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     marginTop: 10,
+  },
+  targetRoleRow: {
+    gap: 8,
+    marginTop: 14,
+  },
+  targetRoleCaption: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.bodyBold,
+    fontSize: 10,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  targetRoleBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: colors.primary,
+    borderRadius: 9999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  targetRoleBadgeLabel: {
+    color: colors.surfaceContainerLowest,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  targetRoleMissingLink: {
+    alignSelf: "flex-start",
+    borderColor: "rgba(28,27,27,0.14)",
+    borderRadius: 9999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  targetRoleMissingLinkLabel: {
+    color: colors.secondary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
   },
   section: {
     gap: 12,
