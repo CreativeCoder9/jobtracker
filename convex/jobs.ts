@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { Doc } from "./_generated/dataModel";
+import { internalMutation, query } from "./_generated/server";
 
 type RelevanceScore = {
   score: number;
@@ -333,22 +333,3 @@ export const fanoutAlerts = internalMutation({
   },
 });
 
-export const adminCreateJob = mutation({
-  args: {
-    companyId: v.id("companies"),
-    title: v.string(),
-    description: v.string(),
-    requirements: v.string(),
-    location: v.string(),
-    salaryRange: v.optional(v.string()),
-    employmentType: v.string(),
-    applicationUrl: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const createdJobId: Id<"jobs"> = await ctx.runMutation(
-      internal.jobs.createJob,
-      args,
-    );
-    return createdJobId;
-  },
-});

@@ -20,6 +20,7 @@ test("upsertUser creates user on first call and updates on second call", async (
   expect(first?._id).toBe(userId);
   expect(first?.name).toBe("Avery Chen");
   expect(first?.email).toBe("avery@example.com");
+  expect(first?.role).toBe("user");
 
   const updatedIdentity = t.withIdentity({
     tokenIdentifier: "token|user-1",
@@ -55,6 +56,7 @@ test("getMe returns null for unauthenticated and user doc for authenticated", as
   expect(me).not.toBeNull();
   expect(me?.tokenIdentifier).toBe("token|user-2");
   expect(me?.name).toBe("Jordan Mills");
+  expect(me?.role).toBe("user");
 });
 
 test("updateProfile persists target role, skills, and location fields", async () => {

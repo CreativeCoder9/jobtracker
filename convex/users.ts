@@ -45,6 +45,7 @@ export const upsertUser = mutation({
       .unique();
 
     const nextProfile: {
+      role?: "user" | "admin";
       name?: string;
       firstName?: string;
       lastName?: string;
@@ -84,6 +85,7 @@ export const upsertUser = mutation({
 
     return await ctx.db.insert("users", {
       tokenIdentifier: identity.tokenIdentifier,
+      role: "user",
       ...nextProfile,
     });
   },
@@ -132,6 +134,7 @@ export const updateProfile = mutation({
 
     const patch: {
       tokenIdentifier?: string;
+      role?: "user" | "admin";
       name?: string;
       firstName?: string;
       lastName?: string;
@@ -187,6 +190,7 @@ export const updateProfile = mutation({
 
       return await ctx.db.insert("users", {
         tokenIdentifier: identity.tokenIdentifier,
+        role: "user",
         ...patch,
       });
     }
