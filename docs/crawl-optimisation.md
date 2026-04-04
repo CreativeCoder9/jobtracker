@@ -31,6 +31,7 @@ On `trackedCompanies.track`:
 7. Store `companyId` on crawl row to support company-scoped crawl controls.
 8. Schedule incremental enqueue for this `crawlKey` (`crawlQueue.enqueueIncremental`).
 9. Trigger dispatcher immediately (`crawlQueue.runDispatcher`) so crawl starts without waiting for periodic enqueue.
+10. Freshness gate: if queue row for that `crawlKey` is `completed` with `resultCount > 0` and last run is within 6 hours, skip enqueue/dispatch.
 
 On `trackedCompanies.untrack`:
 

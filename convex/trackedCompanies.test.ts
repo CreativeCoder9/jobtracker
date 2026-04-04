@@ -178,3 +178,87 @@ test("track creates missing user profile when identity exists", async () => {
   expect(me).not.toBeNull();
   expect(me?.email).toBe("noprofile@example.com");
 });
+
+test("track does not re-enqueue when crawlKey has fresh completed data", async () => {
+  const { t, identity, companyId } = await setupTrackedCompanyFixture();
+
+  await identity.mutation(api.users.updateProfile, {
+    targetRoleKey: "backend_engineer",
+    positionLevel: "senior",
+    locationPreference: "onsite",
+    locationCity: "Bengaluru",
+    locationCountry: "India",
+  });
+
+  await t.run(async (ctx) => {
+    await ctx.db.patch(companyId, {
+      careerPageUrl: "https://trackable.example/careers",
+    });
+  });
+
+  await identity.mutation(api.trackedCompanies.track, { companyId });
+
+  const crawlRow = await t.run(async (ctx) => {
+    return await ctx.db
+      .query("crawlOptimisation")
+      .withIndex("by_company_id", (q) => q.eq("companyId", companyId))
+      .unique();
+  });
+  expect(crawlRow).not.toBeNull();
+
+  await t.run(async (ctx) => {
+    const existingQueue = await ctx.db
+      .query("crawlQueue")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", crawlRow!.crawlKey))
+      .unique();
+    if (!existingQueue) {
+      await ctx.db.insert("crawlQueue", {
+        crawlKey: crawlRow!.crawlKey,
+        companyId,
+        status: "completed",
+        attempt: 0,
+        nextRunAt: Date.now(),
+        lockedAt: null,
+        workerId: null,
+        lastError: null,
+        lastRunAt: Date.now(),
+        resultCount: 3,
+      });
+      return;
+    }
+    await ctx.db.patch(existingQueue._id, {
+      status: "completed",
+      attempt: 0,
+      lockedAt: null,
+      workerId: null,
+      lastError: null,
+      lastRunAt: Date.now(),
+      resultCount: 3,
+    });
+  });
+
+  const secondIdentity = t.withIdentity({
+    tokenIdentifier: "token|freshness-user-2",
+    name: "Freshness User Two",
+  });
+  await secondIdentity.mutation(api.users.upsertUser, {});
+  await secondIdentity.mutation(api.users.updateProfile, {
+    targetRoleKey: "backend_engineer",
+    positionLevel: "senior",
+    locationPreference: "onsite",
+    locationCity: "Bengaluru",
+    locationCountry: "India",
+  });
+
+  await secondIdentity.mutation(api.trackedCompanies.track, { companyId });
+
+  const queueAfter = await t.run(async (ctx) => {
+    return await ctx.db
+      .query("crawlQueue")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", crawlRow!.crawlKey))
+      .unique();
+  });
+
+  expect(queueAfter?.status).toBe("completed");
+  expect(queueAfter?.resultCount).toBe(3);
+});

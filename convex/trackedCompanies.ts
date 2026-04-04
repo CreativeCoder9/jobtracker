@@ -4,6 +4,8 @@ import { internalQuery, mutation, query } from "./_generated/server";
 import { getCurrentUser, getCurrentUserOrCreate } from "./lib/auth";
 import { buildCrawlKey } from "./lib/crawlKey";
 
+const CRAWL_FRESHNESS_WINDOW_MS = 6 * 60 * 60 * 1000;
+
 export const track = mutation({
   args: {
     companyId: v.id("companies"),
@@ -74,10 +76,25 @@ export const track = mutation({
     await ctx.db.patch(args.companyId, {
       followerCount: company.followerCount + 1,
     });
-    await ctx.scheduler.runAfter(0, internal.crawlQueue.enqueueIncremental, {
-      crawlKeys: [crawlKey],
-    });
-    await ctx.scheduler.runAfter(0, internal.crawlQueue.runDispatcher, {});
+
+    const queueRow = await ctx.db
+      .query("crawlQueue")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", crawlKey))
+      .unique();
+    const hasFreshCrawlData =
+      queueRow !== null &&
+      queueRow.status === "completed" &&
+      queueRow.lastRunAt !== null &&
+      queueRow.resultCount !== null &&
+      queueRow.resultCount > 0 &&
+      Date.now() - queueRow.lastRunAt <= CRAWL_FRESHNESS_WINDOW_MS;
+
+    if (!hasFreshCrawlData) {
+      await ctx.scheduler.runAfter(0, internal.crawlQueue.enqueueIncremental, {
+        crawlKeys: [crawlKey],
+      });
+      await ctx.scheduler.runAfter(0, internal.crawlQueue.runDispatcher, {});
+    }
 
     return trackedId;
   },
