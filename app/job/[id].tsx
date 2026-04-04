@@ -183,6 +183,7 @@ export default function JobDetailScreen() {
                       <Circle
                         cx={ringSize / 2}
                         cy={ringSize / 2}
+                        fill="none"
                         r={radiusValue}
                         stroke="rgba(28,27,27,0.12)"
                         strokeWidth={strokeWidth}
@@ -190,6 +191,7 @@ export default function JobDetailScreen() {
                       <Circle
                         cx={ringSize / 2}
                         cy={ringSize / 2}
+                        fill="none"
                         r={radiusValue}
                         stroke={ringColor(score ?? 0)}
                         strokeDasharray={`${progress}, ${circumference}`}

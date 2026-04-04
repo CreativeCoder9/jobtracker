@@ -108,6 +108,7 @@ export function JobAlertCard({ alert, onPress }: JobAlertCardProps) {
           <Circle
             cx={ringSize / 2}
             cy={ringSize / 2}
+            fill="none"
             r={radiusValue}
             stroke="rgba(28,27,27,0.12)"
             strokeWidth={strokeWidth}
@@ -115,6 +116,7 @@ export function JobAlertCard({ alert, onPress }: JobAlertCardProps) {
           <Circle
             cx={ringSize / 2}
             cy={ringSize / 2}
+            fill="none"
             r={radiusValue}
             stroke={scoreColor(clampedScore)}
             strokeDasharray={`${progress}, ${circumference}`}
