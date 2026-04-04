@@ -61,10 +61,12 @@ export default defineSchema({
   trackedCompanies: defineTable({
     userId: v.id("users"),
     companyId: v.id("companies"),
+    crawlKey: v.string(),
   })
     .index("by_company", ["companyId"])
     .index("by_user", ["userId"])
-    .index("by_user_and_company", ["userId", "companyId"]),
+    .index("by_user_and_company", ["userId", "companyId"])
+    .index("by_crawl_key", ["crawlKey"]),
 
   jobAlerts: defineTable({
     userId: v.id("users"),
@@ -86,12 +88,15 @@ export default defineSchema({
     .index("by_user_and_job", ["userId", "jobId"]),
 
   crawlOptimisation: defineTable({
-    companyId: v.id("companies"),
+    companyName: v.string(),
+    crawlKey: v.string(),
     crawlurl: v.string(),
     targetRole: v.string(),
     position: v.string(),
     locationPreference: v.string(),
     city: v.string(),
     country: v.string(),
-  }).index("by_company_id", ["companyId"]),
+  })
+    .index("by_companyname", ["companyName"])
+    .index("by_crawl_key", ["crawlKey"]),
 });

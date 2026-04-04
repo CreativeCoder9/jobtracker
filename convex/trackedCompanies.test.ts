@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -45,6 +45,50 @@ test("track increments followerCount and no-ops on double-track", async () => {
 
   const company = await t.query(api.companies.getById, { companyId });
   expect(company?.followerCount).toBe(1);
+});
+
+test("track writes crawlOptimisation row and avoids duplicate rows", async () => {
+  const { t, identity, companyId } = await setupTrackedCompanyFixture();
+
+  await identity.mutation(api.users.updateProfile, {
+    targetRoleKey: "backend_engineer",
+    positionLevel: "senior",
+    locationPreference: "onsite",
+    locationCity: "Bengaluru",
+    locationCountry: "India",
+  });
+
+  await t.run(async (ctx) => {
+    await ctx.db.patch(companyId, {
+      careerPageUrl: "https://trackable.example/careers",
+    });
+  });
+
+  await identity.mutation(api.trackedCompanies.track, { companyId });
+  await identity.mutation(api.trackedCompanies.track, { companyId });
+
+  const crawlRows = await t.run(async (ctx) => {
+    return await ctx.db
+      .query("crawlOptimisation")
+      .withIndex("by_companyname", (q) => q.eq("companyName", "Trackable Inc"))
+      .collect();
+  });
+
+  expect(crawlRows).toHaveLength(1);
+  expect(crawlRows[0]?.companyName).toBe("Trackable Inc");
+  expect(crawlRows[0]?.crawlurl).toBe("https://trackable.example/careers");
+  expect(crawlRows[0]?.targetRole).toBe("Backend Engineer");
+  expect(crawlRows[0]?.position).toBe("senior");
+  expect(crawlRows[0]?.locationPreference).toBe("onsite");
+  expect(crawlRows[0]?.city).toBe("Bengaluru");
+  expect(crawlRows[0]?.country).toBe("India");
+  expect(typeof crawlRows[0]?.crawlKey).toBe("string");
+
+  // Use internal query to validate crawlKey can map back to subscribers.
+  const userIds = await t.query(internal.trackedCompanies.listTrackedUserIdsByCrawlKey, {
+    crawlKey: crawlRows[0]!.crawlKey!,
+  });
+  expect(userIds).toHaveLength(1);
 });
 
 test("untrack decrements followerCount and no-ops when not tracked", async () => {

@@ -1,5 +1,7 @@
 import { internalMutation } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
+import { v } from "convex/values";
+import { buildCrawlKey } from "./lib/crawlKey";
 
 type SeedCompany = {
   name: string;
@@ -477,6 +479,144 @@ export const seedAll = internalMutation({
       seeded: true,
       companies: seedCompanies.length,
       jobs: insertedJobs,
+    } as const;
+  },
+});
+
+export const insertMockCrawlOptimisationRow = internalMutation({
+  args: {
+    companyId: v.optional(v.id("companies")),
+  },
+  handler: async (ctx, args) => {
+    let companyId = args.companyId;
+    if (!companyId) {
+      const firstCompany = await ctx.db.query("companies").withIndex("by_name").take(1);
+      companyId = firstCompany[0]?._id;
+    }
+
+    if (!companyId) {
+      throw new Error("No companies found. Seed companies first.");
+    }
+
+    const company = await ctx.db.get(companyId);
+    if (!company) {
+      throw new Error("Company not found");
+    }
+
+    const mockRow = {
+      companyName: company.name,
+      crawlKey: buildCrawlKey({
+        companyName: company.name,
+        crawlurl:
+          company.careerPageUrl ??
+          `https://careers.${company.name.toLowerCase().replace(/\s+/g, "-")}.example`,
+        targetRole: "Backend Engineer",
+        position: "senior",
+        locationPreference: "remote",
+        city: "Bengaluru",
+        country: "India",
+      }),
+      crawlurl: company.careerPageUrl ?? `https://careers.${company.name.toLowerCase().replace(/\s+/g, "-")}.example`,
+      targetRole: "Backend Engineer",
+      position: "senior",
+      locationPreference: "remote",
+      city: "Bengaluru",
+      country: "India",
+    };
+
+    const existing = await ctx.db
+      .query("crawlOptimisation")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", mockRow.crawlKey))
+      .unique();
+
+    if (existing) {
+      return {
+        inserted: false,
+        rowId: existing._id,
+        row: existing,
+      } as const;
+    }
+
+    const rowId = await ctx.db.insert("crawlOptimisation", mockRow);
+    const row = await ctx.db.get(rowId);
+
+    return {
+      inserted: true,
+      rowId,
+      row,
+    } as const;
+  },
+});
+
+export const clearCrawlOptimisation = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    let deleted = 0;
+
+    while (true) {
+      const batch = await ctx.db.query("crawlOptimisation").take(100);
+      if (batch.length === 0) {
+        break;
+      }
+
+      for (const row of batch) {
+        await ctx.db.delete(row._id);
+        deleted += 1;
+      }
+    }
+
+    return { deleted } as const;
+  },
+});
+
+export const backfillCrawlKeys = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    let crawlRowsUpdated = 0;
+    for await (const row of ctx.db.query("crawlOptimisation")) {
+      const crawlKey = buildCrawlKey({
+        companyName: row.companyName,
+        crawlurl: row.crawlurl,
+        targetRole: row.targetRole,
+        position: row.position,
+        locationPreference: row.locationPreference,
+        city: row.city,
+        country: row.country,
+      });
+      if (row.crawlKey === crawlKey) {
+        continue;
+      }
+      await ctx.db.patch(row._id, { crawlKey });
+      crawlRowsUpdated += 1;
+    }
+
+    let trackedRowsUpdated = 0;
+    for await (const row of ctx.db.query("trackedCompanies").withIndex("by_user")) {
+      const company = await ctx.db.get(row.companyId);
+      const user = await ctx.db.get(row.userId);
+      if (!company || !user) {
+        continue;
+      }
+
+      const crawlKey = buildCrawlKey({
+        companyName: company.name,
+        crawlurl: company.careerPageUrl ?? "",
+        targetRole: user.targetJobTitle ?? "",
+        position: user.positionLevel ?? "",
+        locationPreference: user.locationPreference ?? "",
+        city: user.locationCity ?? "",
+        country: user.locationCountry ?? "",
+      });
+      if (row.crawlKey === crawlKey) {
+        continue;
+      }
+      await ctx.db.patch(row._id, { crawlKey });
+      trackedRowsUpdated += 1;
+    }
+
+    return {
+      crawlRowsUpdated,
+      trackedRowsUpdated,
     } as const;
   },
 });

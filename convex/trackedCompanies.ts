@@ -1,6 +1,7 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalQuery, mutation, query } from "./_generated/server";
 import { getCurrentUser, getCurrentUserOrThrow } from "./lib/auth";
+import { buildCrawlKey } from "./lib/crawlKey";
 
 export const track = mutation({
   args: {
@@ -20,13 +21,52 @@ export const track = mutation({
         q.eq("userId", userId).eq("companyId", args.companyId),
       )
       .unique();
+
+    const crawlurl = company.careerPageUrl ?? "";
+    const targetRole = user.targetJobTitle ?? "";
+    const position = user.positionLevel ?? "";
+    const locationPreference = user.locationPreference ?? "";
+    const city = user.locationCity ?? "";
+    const country = user.locationCountry ?? "";
+    const crawlKey = buildCrawlKey({
+      companyName: company.name,
+      crawlurl,
+      targetRole,
+      position,
+      locationPreference,
+      city,
+      country,
+    });
+
+    const existingCrawlOptimisation = await ctx.db
+      .query("crawlOptimisation")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", crawlKey))
+      .unique();
+
+    if (!existingCrawlOptimisation) {
+      await ctx.db.insert("crawlOptimisation", {
+        companyName: company.name,
+        crawlKey,
+        crawlurl,
+        targetRole,
+        position,
+        locationPreference,
+        city,
+        country,
+      });
+    }
+
     if (existing) {
+      if (existing.crawlKey !== crawlKey) {
+        await ctx.db.patch(existing._id, { crawlKey });
+      }
       return existing._id;
     }
 
     const trackedId = await ctx.db.insert("trackedCompanies", {
       userId,
       companyId: args.companyId,
+      crawlKey,
     });
 
     await ctx.db.patch(args.companyId, {
@@ -118,5 +158,19 @@ export const isTracked = query({
       )
       .unique();
     return tracked !== null;
+  },
+});
+
+export const listTrackedUserIdsByCrawlKey = internalQuery({
+  args: {
+    crawlKey: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const trackedRows = await ctx.db
+      .query("trackedCompanies")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", args.crawlKey))
+      .take(200);
+
+    return trackedRows.map((row) => row.userId);
   },
 });
