@@ -18,23 +18,13 @@ import { GridSurface } from "../../components/ui/GridSurface";
 import { api } from "../../convex/_generated/api";
 import { colors, fonts, radius } from "../../constants/theme";
 
-const industryFilters = [
-  "All",
-  "Fintech",
-  "SaaS",
-  "AI/ML",
-  "Green Energy",
-  "Sustainability",
-] as const;
-
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ companyId?: string }>();
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [selectedIndustry, setSelectedIndustry] =
-    useState<(typeof industryFilters)[number]>("All");
+  const [selectedIndustry, setSelectedIndustry] = useState("All");
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -45,33 +35,54 @@ export default function DiscoverScreen() {
 
   const normalizedQuery = debouncedQuery.trim();
 
-  const listResults =
-    useQuery(api.companies.list, {
-      industry: selectedIndustry === "All" ? undefined : selectedIndustry,
-    }) ?? [];
+  const listResultsQuery = useQuery(api.companies.list, {
+    industry: selectedIndustry === "All" ? undefined : selectedIndustry,
+  });
+  const listResults = useMemo(() => listResultsQuery ?? [], [listResultsQuery]);
 
-  const searchResults =
-    useQuery(
-      api.companies.search,
-      normalizedQuery ? { query: normalizedQuery } : "skip",
-    ) ?? [];
+  const searchResultsQuery = useQuery(
+    api.companies.search,
+    normalizedQuery ? { query: normalizedQuery } : "skip",
+  );
+  const searchResults = useMemo(
+    () => searchResultsQuery ?? [],
+    [searchResultsQuery],
+  );
 
   const spotlightCompany = useQuery(api.companies.getSpotlight);
+  const industryOptionsQuery = useQuery(api.companies.listIndustries);
+  const industryOptions = useMemo(
+    () => industryOptionsQuery ?? [],
+    [industryOptionsQuery],
+  );
+
+  const industryFilters = useMemo(
+    () => ["All", ...industryOptions],
+    [industryOptions],
+  );
 
   const companies = useMemo(() => {
     const baseResults = normalizedQuery ? searchResults : listResults;
+    const filteredByIndustry =
+      selectedIndustry === "All"
+        ? baseResults
+        : baseResults.filter((item) => item.industry === selectedIndustry);
+
     if (!params.companyId) {
-      return baseResults;
+      return filteredByIndustry;
     }
 
     const selectedId = String(params.companyId);
-    const selectedCompany = baseResults.find((item) => String(item._id) === selectedId);
+    const selectedCompany = filteredByIndustry.find((item) => String(item._id) === selectedId);
     if (!selectedCompany) {
-      return baseResults;
+      return filteredByIndustry;
     }
 
-    return [selectedCompany, ...baseResults.filter((item) => String(item._id) !== selectedId)];
-  }, [listResults, normalizedQuery, params.companyId, searchResults]);
+    return [
+      selectedCompany,
+      ...filteredByIndustry.filter((item) => String(item._id) !== selectedId),
+    ];
+  }, [listResults, normalizedQuery, params.companyId, searchResults, selectedIndustry]);
 
   const renderSpotlight = () => {
     if (!spotlightCompany) {
