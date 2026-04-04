@@ -1,5 +1,11 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation, query } from "./_generated/server";
+import {
+  getRoleLabelByKey,
+  listTargetRoles as listStandardTargetRoles,
+  normalizeRoleKey,
+} from "./lib/roles";
 
 function splitNameParts(name: string | undefined): {
   firstName?: string;
@@ -108,11 +114,19 @@ export const getMe = query({
   },
 });
 
+export const listTargetRoles = query({
+  args: {},
+  handler: async () => {
+    return listStandardTargetRoles();
+  },
+});
+
 export const updateProfile = mutation({
   args: {
     firstName: v.optional(v.string()),
     lastName: v.optional(v.string()),
     targetJobTitle: v.optional(v.string()),
+    targetRoleKey: v.optional(v.string()),
     skills: v.optional(v.array(v.string())),
     locationPreference: v.optional(
       v.union(v.literal("remote"), v.literal("hybrid"), v.literal("onsite")),
@@ -141,13 +155,27 @@ export const updateProfile = mutation({
       email?: string;
       avatarUrl?: string;
       targetJobTitle?: string;
+      targetRoleKey?: string;
       skills?: string[];
       locationPreference?: "remote" | "hybrid" | "onsite";
       locationCity?: string;
     } = {};
 
-    if (args.targetJobTitle !== undefined) {
-      patch.targetJobTitle = args.targetJobTitle;
+    if (args.targetRoleKey !== undefined) {
+      const roleLabel = getRoleLabelByKey(args.targetRoleKey);
+      if (!roleLabel) {
+        throw new Error("Invalid target role");
+      }
+      patch.targetRoleKey = args.targetRoleKey;
+      patch.targetJobTitle = roleLabel;
+    } else if (args.targetJobTitle !== undefined) {
+      const normalizedRoleKey = normalizeRoleKey(args.targetJobTitle);
+      if (normalizedRoleKey) {
+        patch.targetRoleKey = normalizedRoleKey;
+        patch.targetJobTitle = getRoleLabelByKey(normalizedRoleKey) ?? args.targetJobTitle;
+      } else {
+        patch.targetJobTitle = args.targetJobTitle;
+      }
     }
     if (args.firstName !== undefined) {
       patch.firstName = args.firstName;
@@ -226,5 +254,63 @@ export const storePushToken = mutation({
 
     await ctx.db.patch(user._id, { expoPushToken: args.expoPushToken });
     return user._id;
+  },
+});
+
+export const backfillTargetRoles = internalMutation({
+  args: {
+    offset: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const offset = args.offset ?? 0;
+    const batchSize = 100;
+    let skipped = 0;
+    const batch = [];
+    let hasMore = false;
+    let scanned = 0;
+    let updated = 0;
+
+    for await (const user of ctx.db.query("users").withIndex("by_token_identifier")) {
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      if (batch.length >= batchSize) {
+        hasMore = true;
+        break;
+      }
+      batch.push(user);
+    }
+
+    for (const user of batch) {
+      scanned += 1;
+      if (user.targetRoleKey || !user.targetJobTitle) {
+        continue;
+      }
+
+      const normalizedRoleKey = normalizeRoleKey(user.targetJobTitle);
+      if (!normalizedRoleKey) {
+        continue;
+      }
+
+      await ctx.db.patch(user._id, {
+        targetRoleKey: normalizedRoleKey,
+        targetJobTitle: getRoleLabelByKey(normalizedRoleKey) ?? user.targetJobTitle,
+      });
+      updated += 1;
+    }
+
+    if (hasMore) {
+      await ctx.scheduler.runAfter(0, internal.users.backfillTargetRoles, {
+        offset: offset + batchSize,
+      });
+    }
+
+    return {
+      scanned,
+      updated,
+      scheduledNextBatch: hasMore,
+      nextOffset: hasMore ? offset + batchSize : null,
+    };
   },
 });

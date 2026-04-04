@@ -36,11 +36,15 @@ export default function ProfileScreen() {
   const { user, isLoading } = useCurrentUser();
   const upsertUser = useMutation(api.users.upsertUser);
   const updateProfile = useMutation(api.users.updateProfile);
+  const targetRolesQuery = useQuery(api.users.listTargetRoles);
+  const targetRoles = useMemo(() => targetRolesQuery ?? [], [targetRolesQuery]);
   const savedJobs = useQuery(api.savedJobs.listMySaved) ?? [];
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [targetJobTitle, setTargetJobTitle] = useState("");
+  const [targetRoleKey, setTargetRoleKey] = useState("");
+  const [roleQuery, setRoleQuery] = useState("");
+  const [isRolePickerOpen, setIsRolePickerOpen] = useState(false);
   const [skills, setSkills] = useState<string[]>([]);
   const [skillInput, setSkillInput] = useState("");
   const [locationPreference, setLocationPreference] =
@@ -59,11 +63,25 @@ export default function ProfileScreen() {
 
     setFirstName(user.firstName ?? "");
     setLastName(user.lastName ?? "");
-    setTargetJobTitle(user.targetJobTitle ?? "");
+    setTargetRoleKey(user.targetRoleKey ?? "");
+    setIsRolePickerOpen(!(user.targetRoleKey ?? ""));
+    setRoleQuery("");
     setSkills(user.skills ?? []);
     setLocationPreference(user.locationPreference ?? "remote");
     setLocationCity(user.locationCity ?? "");
   }, [userKey, user]);
+
+  const selectedRoleLabel = useMemo(() => {
+    return targetRoles.find((role) => role.key === targetRoleKey)?.label ?? "";
+  }, [targetRoles, targetRoleKey]);
+
+  const filteredRoles = useMemo(() => {
+    const query = roleQuery.trim().toLowerCase();
+    if (!query) {
+      return targetRoles;
+    }
+    return targetRoles.filter((role) => role.label.toLowerCase().includes(query));
+  }, [targetRoles, roleQuery]);
 
   const resetSaveState = () => {
     if (saveState !== "idle") {
@@ -109,7 +127,7 @@ export default function ProfileScreen() {
       await updateProfile({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        targetJobTitle: targetJobTitle.trim(),
+        targetRoleKey: targetRoleKey || undefined,
         skills,
         locationPreference,
         locationCity: locationPreference === "onsite" ? locationCity.trim() : "",
@@ -191,17 +209,64 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.formGroup}>
-              <Text style={styles.label}>Target Job Title</Text>
-              <TextInput
-                onChangeText={(value) => {
-                  setTargetJobTitle(value);
-                  resetSaveState();
-                }}
-                placeholder="Senior Product Designer"
-                placeholderTextColor={colors.outline}
-                style={styles.input}
-                value={targetJobTitle}
-              />
+              <Text style={styles.label}>Target Role</Text>
+              {!isRolePickerOpen && selectedRoleLabel ? (
+                <View style={styles.roleSelectionRow}>
+                  <View style={styles.roleSelectedBadge}>
+                    <Text style={styles.roleSelectedText}>{selectedRoleLabel}</Text>
+                  </View>
+                  <Button
+                    label="Change"
+                    onPress={() => {
+                      setIsRolePickerOpen(true);
+                      setRoleQuery("");
+                    }}
+                    variant="ghost"
+                  />
+                </View>
+              ) : null}
+
+              {isRolePickerOpen ? (
+                <View style={styles.rolePicker}>
+                  <TextInput
+                    autoCapitalize="words"
+                    onChangeText={(value) => {
+                      setRoleQuery(value);
+                      resetSaveState();
+                    }}
+                    placeholder="Search target role"
+                    placeholderTextColor={colors.outline}
+                    style={styles.input}
+                    value={roleQuery}
+                  />
+                  <View style={styles.roleOptions}>
+                    {filteredRoles.slice(0, 8).map((role) => (
+                      <Pressable
+                        accessibilityRole="button"
+                        key={role.key}
+                        onPress={() => {
+                          setTargetRoleKey(role.key);
+                          setRoleQuery("");
+                          setIsRolePickerOpen(false);
+                          resetSaveState();
+                        }}
+                        style={({ pressed }) => [
+                          styles.roleOption,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Text style={styles.roleOptionText}>{role.label}</Text>
+                      </Pressable>
+                    ))}
+                    {targetRoles.length === 0 ? (
+                      <Text style={styles.helperText}>Loading role options...</Text>
+                    ) : null}
+                    {targetRoles.length > 0 && filteredRoles.length === 0 ? (
+                      <Text style={styles.helperText}>No matching roles found.</Text>
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.formGroup}>
@@ -440,6 +505,49 @@ const styles = StyleSheet.create({
   },
   skillInput: {
     flex: 1,
+  },
+  roleSelectionRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  roleSelectedBadge: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  roleSelectedText: {
+    color: colors.surfaceContainerLowest,
+    fontFamily: fonts.bodyBold,
+    fontSize: 10,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+  },
+  rolePicker: {
+    gap: 8,
+  },
+  roleOptions: {
+    gap: 8,
+  },
+  roleOption: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.12)",
+    borderRadius: radius.md,
+    borderWidth: 1,
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  roleOptionText: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
   },
   locationPills: {
     flexDirection: "row",

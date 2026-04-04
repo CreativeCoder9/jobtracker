@@ -11,6 +11,7 @@ export default defineSchema({
     email: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),
     targetJobTitle: v.optional(v.string()),
+    targetRoleKey: v.optional(v.string()),
     skills: v.optional(v.array(v.string())),
     locationPreference: v.optional(
       v.union(v.literal("remote"), v.literal("hybrid"), v.literal("onsite")),
@@ -25,6 +26,7 @@ export default defineSchema({
     description: v.string(),
     logoUrl: v.optional(v.string()),
     location: v.optional(v.string()),
+    careerPageUrl: v.optional(v.string()),
     followerCount: v.number(),
     openRoleCount: v.number(),
     isSpotlight: v.boolean(),

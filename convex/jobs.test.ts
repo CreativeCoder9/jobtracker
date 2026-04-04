@@ -72,7 +72,7 @@ test("fanout creates alert at threshold >= 70", async () => {
 
   await identity.mutation(api.users.upsertUser, {});
   await identity.mutation(api.users.updateProfile, {
-    targetJobTitle: "Backend Engineer",
+    targetRoleKey: "backend_engineer",
     skills: ["TypeScript", "GraphQL"],
     locationPreference: "remote",
     locationCity: "Seattle",
@@ -123,7 +123,7 @@ test("fanout schedules push at threshold >= 85 and skips alerts below 70", async
 
   await identity.mutation(api.users.upsertUser, {});
   await identity.mutation(api.users.updateProfile, {
-    targetJobTitle: "Machine Learning Engineer",
+    targetRoleKey: "machine_learning_engineer",
     skills: ["Python", "PyTorch"],
     locationPreference: "remote",
     locationCity: "Austin",

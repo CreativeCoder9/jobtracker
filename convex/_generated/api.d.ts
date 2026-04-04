@@ -12,6 +12,7 @@ import type * as companies from "../companies.js";
 import type * as jobAlerts from "../jobAlerts.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_roles from "../lib/roles.js";
 import type * as notifications from "../notifications.js";
 import type * as savedJobs from "../savedJobs.js";
 import type * as seed from "../seed.js";
@@ -29,6 +30,7 @@ declare const fullApi: ApiFromModules<{
   jobAlerts: typeof jobAlerts;
   jobs: typeof jobs;
   "lib/auth": typeof lib_auth;
+  "lib/roles": typeof lib_roles;
   notifications: typeof notifications;
   savedJobs: typeof savedJobs;
   seed: typeof seed;

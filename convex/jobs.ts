@@ -2,6 +2,11 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { Doc } from "./_generated/dataModel";
 import { internalMutation, query } from "./_generated/server";
+import {
+  getRoleLabelByKey,
+  inferRoleKeyFromJobTitle,
+  normalizeRoleKey,
+} from "./lib/roles";
 
 type RelevanceScore = {
   score: number;
@@ -19,7 +24,19 @@ function tokenize(value: string): string[] {
     .filter((token) => token.length > 0);
 }
 
-function calculateTitleScore(jobTitle: string, targetJobTitle?: string): number {
+function calculateTitleScore(
+  jobTitle: string,
+  targetJobTitle?: string,
+  targetRoleKey?: string,
+): number {
+  const resolvedTargetRoleKey = targetRoleKey ?? normalizeRoleKey(targetJobTitle);
+  if (resolvedTargetRoleKey) {
+    const matchedJobRoleKey = inferRoleKeyFromJobTitle(jobTitle);
+    if (matchedJobRoleKey === resolvedTargetRoleKey) {
+      return 40;
+    }
+  }
+
   if (!targetJobTitle) {
     return 0;
   }
@@ -101,10 +118,18 @@ export function calculateRelevance(
   job: Pick<Doc<"jobs">, "title" | "description" | "requirements" | "location">,
   user: Pick<
     Doc<"users">,
-    "targetJobTitle" | "skills" | "locationPreference" | "locationCity"
+    | "targetJobTitle"
+    | "targetRoleKey"
+    | "skills"
+    | "locationPreference"
+    | "locationCity"
   >,
 ): RelevanceScore {
-  const titleScore = calculateTitleScore(job.title, user.targetJobTitle);
+  const titleScore = calculateTitleScore(
+    job.title,
+    user.targetJobTitle,
+    user.targetRoleKey,
+  );
   const skills = calculateSkillsScore(
     `${job.title} ${job.requirements} ${job.description}`,
     user.skills,
@@ -117,12 +142,16 @@ export function calculateRelevance(
 
   const score = Math.round(titleScore + skills.score + locationScore);
 
+  const preferredRoleLabel =
+    (user.targetRoleKey && getRoleLabelByKey(user.targetRoleKey)) ??
+    user.targetJobTitle;
+
   const reasonCandidates = [
     {
       points: titleScore,
       reason:
-        titleScore >= 20 && user.targetJobTitle
-          ? `Your target role '${user.targetJobTitle}' aligns with this position`
+        titleScore >= 20 && preferredRoleLabel
+          ? `Your target role '${preferredRoleLabel}' aligns with this position`
           : null,
       priority: 0,
     },

@@ -7,6 +7,7 @@ type SeedCompany = {
   description: string;
   logoUrl: string;
   location: string;
+  careerPageUrl?: string;
   followerCount: number;
   isSpotlight: boolean;
   tags: string[];
@@ -31,6 +32,7 @@ const seedCompanies: SeedCompany[] = [
       "Building modern payment rails and merchant intelligence for SMB growth.",
     logoUrl: "https://logo.clearbit.com/stripe.com",
     location: "New York, NY",
+    careerPageUrl: "https://careers.arcpay.example",
     followerCount: 3140,
     isSpotlight: true,
     tags: ["Payments", "Risk", "Platform"],
