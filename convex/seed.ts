@@ -637,3 +637,32 @@ export const backfillCrawlKeys = internalMutation({
     } as const;
   },
 });
+
+export const recalculateCompanyFollowerCounts = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const countsByCompanyId: Record<string, number> = {};
+
+    for await (const tracked of ctx.db.query("trackedCompanies").withIndex("by_company")) {
+      const companyId = String(tracked.companyId);
+      countsByCompanyId[companyId] = (countsByCompanyId[companyId] ?? 0) + 1;
+    }
+
+    let scanned = 0;
+    let updated = 0;
+    for await (const company of ctx.db.query("companies").withIndex("by_name")) {
+      scanned += 1;
+      const nextFollowerCount = countsByCompanyId[String(company._id)] ?? 0;
+      if (company.followerCount === nextFollowerCount) {
+        continue;
+      }
+
+      await ctx.db.patch(company._id, {
+        followerCount: nextFollowerCount,
+      });
+      updated += 1;
+    }
+
+    return { scanned, updated } as const;
+  },
+});

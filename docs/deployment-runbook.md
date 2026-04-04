@@ -44,9 +44,13 @@ Use internal mutations in `seed.ts` for controlled fixes:
 - run with `npx convex run ...`
 - remove helper when no longer needed (if temporary)
 
+Follower-count consistency repair:
+
+- If `companies.followerCount` diverges from `trackedCompanies` (for example after manual DB edits), run:
+  - `npx convex run seed:recalculateCompanyFollowerCounts`
+
 ## Failure Modes
 
 - Schema push error due to invalid index names or narrowing fields too early.
 - Looking at wrong dashboard deployment and assuming schema is missing.
 - Old generated API types not refreshed because Convex deploy step was skipped.
-
