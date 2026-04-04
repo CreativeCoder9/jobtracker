@@ -84,4 +84,14 @@ export default defineSchema({
   })
     .index("by_user", ["userId"])
     .index("by_user_and_job", ["userId", "jobId"]),
+
+  crawlOptimisation: defineTable({
+    companyId: v.id("companies"),
+    crawlurl: v.string(),
+    targetRole: v.string(),
+    position: v.string(),
+    locationPreference: v.string(),
+    city: v.string(),
+    country: v.string(),
+  }).index("by_company_id", ["companyId"]),
 });
