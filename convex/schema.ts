@@ -12,6 +12,7 @@ export default defineSchema({
     avatarUrl: v.optional(v.string()),
     targetJobTitle: v.optional(v.string()),
     targetRoleKey: v.optional(v.string()),
+    degree: v.optional(v.string()),
     positionLevel: v.optional(
       v.union(
         v.literal("intern"),

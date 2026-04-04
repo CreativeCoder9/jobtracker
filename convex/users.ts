@@ -127,6 +127,7 @@ export const updateProfile = mutation({
     lastName: v.optional(v.string()),
     targetJobTitle: v.optional(v.string()),
     targetRoleKey: v.optional(v.string()),
+    degree: v.optional(v.string()),
     positionLevel: v.optional(
       v.union(
         v.literal("intern"),
@@ -165,6 +166,7 @@ export const updateProfile = mutation({
       avatarUrl?: string;
       targetJobTitle?: string;
       targetRoleKey?: string;
+      degree?: string;
       positionLevel?: "intern" | "junior" | "mid" | "senior";
       skills?: string[];
       locationPreference?: "remote" | "hybrid" | "onsite";
@@ -196,6 +198,9 @@ export const updateProfile = mutation({
     }
     if (args.skills !== undefined) {
       patch.skills = args.skills;
+    }
+    if (args.degree !== undefined) {
+      patch.degree = args.degree;
     }
     if (args.positionLevel !== undefined) {
       patch.positionLevel = args.positionLevel;

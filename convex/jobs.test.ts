@@ -40,6 +40,7 @@ test("calculateRelevance scores title, skills, and location dimensions", () => {
   expect(titleOnly.titleScore).toBe(40);
   expect(titleOnly.skillsScore).toBe(0);
   expect(titleOnly.locationScore).toBe(0);
+  expect(titleOnly.degreeScore).toBe(0);
 
   const skillsOnly = calculateRelevance(baseJob, {
     targetJobTitle: "Completely Different",
@@ -50,6 +51,7 @@ test("calculateRelevance scores title, skills, and location dimensions", () => {
   expect(skillsOnly.titleScore).toBe(0);
   expect(skillsOnly.skillsScore).toBe(20);
   expect(skillsOnly.locationScore).toBe(0);
+  expect(skillsOnly.degreeScore).toBe(0);
 
   const locationOnly = calculateRelevance(baseJob, {
     targetJobTitle: "Completely Different",
@@ -61,6 +63,37 @@ test("calculateRelevance scores title, skills, and location dimensions", () => {
   expect(locationOnly.positionLevelScore).toBe(0);
   expect(locationOnly.skillsScore).toBe(0);
   expect(locationOnly.locationScore).toBe(20);
+  expect(locationOnly.degreeScore).toBe(0);
+});
+
+test("calculateRelevance adds degree score when qualifications align", () => {
+  const job = {
+    title: "Software Engineer",
+    description: "Build backend services",
+    requirements: "Bachelor's degree in Computer Science or related field required",
+    location: "Remote",
+  };
+
+  const withDegree = calculateRelevance(job, {
+    targetJobTitle: "Software Engineer",
+    degree: "B.Tech Computer Science",
+    skills: [],
+    locationPreference: "onsite",
+    locationCity: "Pune",
+  });
+
+  const withoutDegree = calculateRelevance(job, {
+    targetJobTitle: "Software Engineer",
+    skills: [],
+    locationPreference: "onsite",
+    locationCity: "Pune",
+  });
+
+  expect(withDegree.degreeScore).toBeGreaterThan(0);
+  expect(withDegree.score).toBeGreaterThan(withoutDegree.score);
+  expect(withDegree.matchReasons.some((reason) => reason.toLowerCase().includes("degree"))).toBe(
+    true,
+  );
 });
 
 test("calculateRelevance scores matching position level", () => {

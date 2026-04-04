@@ -15,6 +15,7 @@ type RelevanceScore = {
   positionLevelScore: number;
   skillsScore: number;
   locationScore: number;
+  degreeScore: number;
   matchReasons: string[];
 };
 
@@ -170,6 +171,98 @@ function calculateLocationScore(
   return 0;
 }
 
+function normalizeEducationText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[.,/()\-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function toDegreeKeywords(degree: string): string[] {
+  const normalized = normalizeEducationText(degree);
+  const keywords = new Set<string>(normalized.split(" ").filter((token) => token.length >= 2));
+
+  if (normalized.includes("computer science")) {
+    keywords.add("computer science");
+    keywords.add("cs");
+  }
+  if (normalized.includes("software engineering")) {
+    keywords.add("software engineering");
+    keywords.add("software");
+  }
+  if (normalized.includes("information technology")) {
+    keywords.add("information technology");
+    keywords.add("it");
+  }
+  if (normalized.includes("btech") || normalized.includes("b tech")) {
+    keywords.add("btech");
+    keywords.add("b tech");
+    keywords.add("bachelor");
+  }
+  if (normalized.includes("mtech") || normalized.includes("m tech")) {
+    keywords.add("mtech");
+    keywords.add("m tech");
+    keywords.add("master");
+  }
+  if (normalized.includes("bachelor")) {
+    keywords.add("bachelor");
+  }
+  if (normalized.includes("master")) {
+    keywords.add("master");
+  }
+  if (normalized.includes("mba")) {
+    keywords.add("mba");
+  }
+
+  return Array.from(keywords);
+}
+
+function calculateDegreeScore(
+  job: Pick<Doc<"jobs">, "description" | "requirements">,
+  degree?: string,
+): { score: number; matchedKeyword: string | null } {
+  if (!degree || degree.trim().length === 0) {
+    return { score: 0, matchedKeyword: null };
+  }
+
+  const jobText = normalizeEducationText(`${job.description} ${job.requirements}`);
+  if (!jobText) {
+    return { score: 0, matchedKeyword: null };
+  }
+
+  const degreeText = normalizeEducationText(degree);
+  if (degreeText && jobText.includes(degreeText)) {
+    return { score: 10, matchedKeyword: degree.trim() };
+  }
+
+  const keywords = toDegreeKeywords(degree);
+  let matchedKeyword: string | null = null;
+  for (const keyword of keywords) {
+    if (!keyword) {
+      continue;
+    }
+    if (jobText.includes(keyword)) {
+      matchedKeyword = keyword;
+      break;
+    }
+  }
+
+  if (!matchedKeyword) {
+    return { score: 0, matchedKeyword: null };
+  }
+
+  if (
+    matchedKeyword.includes("computer science") ||
+    matchedKeyword.includes("software engineering") ||
+    matchedKeyword.includes("information technology")
+  ) {
+    return { score: 10, matchedKeyword };
+  }
+
+  return { score: 6, matchedKeyword };
+}
+
 export function calculateRelevance(
   job: Pick<Doc<"jobs">, "title" | "description" | "requirements" | "location">,
   user: Pick<
@@ -178,6 +271,7 @@ export function calculateRelevance(
     | "targetRoleKey"
     | "positionLevel"
     | "skills"
+    | "degree"
     | "locationPreference"
     | "locationCity"
     | "locationCountry"
@@ -199,8 +293,11 @@ export function calculateRelevance(
     user.locationCity,
     user.locationCountry,
   );
+  const degree = calculateDegreeScore(job, user.degree);
 
-  const score = Math.round(titleScore + positionLevelScore + skills.score + locationScore);
+  const score = Math.round(
+    titleScore + positionLevelScore + skills.score + locationScore + degree.score,
+  );
 
   const preferredRoleLabel =
     (user.targetRoleKey && getRoleLabelByKey(user.targetRoleKey)) ??
@@ -238,6 +335,14 @@ export function calculateRelevance(
           : null,
       priority: 3,
     },
+    {
+      points: degree.score,
+      reason:
+        degree.score > 0 && user.degree
+          ? `Your degree (${user.degree}) aligns with this role's qualification requirements`
+          : null,
+      priority: 4,
+    },
   ]
     .filter((candidate) => candidate.reason !== null)
     .sort((a, b) => {
@@ -257,6 +362,7 @@ export function calculateRelevance(
     positionLevelScore,
     skillsScore: skills.score,
     locationScore,
+    degreeScore: degree.score,
     matchReasons,
   };
 }

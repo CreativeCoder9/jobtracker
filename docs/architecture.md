@@ -55,7 +55,7 @@ JobTracker is a mobile-first app where users:
 ### New Job Alert Flow
 
 1. Internal job creation runs `jobs.createJob`.
-2. `jobs.fanoutAlerts` computes per-user relevance.
+2. `jobs.fanoutAlerts` computes per-user relevance (role, skills, position level, location, degree).
 3. Alerts above threshold are inserted.
 4. Very high relevance can schedule push notification action.
 

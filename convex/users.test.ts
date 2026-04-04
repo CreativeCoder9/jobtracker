@@ -69,6 +69,7 @@ test("updateProfile persists target role, level, skills, and location fields", a
   await identity.mutation(api.users.upsertUser, {});
   await identity.mutation(api.users.updateProfile, {
     targetRoleKey: "product_manager",
+    degree: "MBA",
     positionLevel: "senior",
     skills: ["Product Strategy", "SQL", "A/B Testing"],
     locationPreference: "onsite",
@@ -79,6 +80,7 @@ test("updateProfile persists target role, level, skills, and location fields", a
   const me = await identity.query(api.users.getMe, {});
   expect(me?.targetRoleKey).toBe("product_manager");
   expect(me?.targetJobTitle).toBe("Product Manager");
+  expect(me?.degree).toBe("MBA");
   expect(me?.positionLevel).toBe("senior");
   expect(me?.skills).toEqual(["Product Strategy", "SQL", "A/B Testing"]);
   expect(me?.locationPreference).toBe("onsite");

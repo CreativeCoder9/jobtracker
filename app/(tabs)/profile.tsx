@@ -57,6 +57,7 @@ export default function ProfileScreen() {
   const [positionLevel, setPositionLevel] = useState<
     "intern" | "junior" | "mid" | "senior" | ""
   >("");
+  const [degree, setDegree] = useState("");
   const [locationPreference, setLocationPreference] =
     useState<"remote" | "hybrid" | "onsite">("remote");
   const [locationCity, setLocationCity] = useState("");
@@ -78,6 +79,7 @@ export default function ProfileScreen() {
     setIsRolePickerOpen(!(user.targetRoleKey ?? ""));
     setRoleQuery("");
     setPositionLevel(user.positionLevel ?? "");
+    setDegree(user.degree ?? "");
     setSkills(user.skills ?? []);
     setLocationPreference(user.locationPreference ?? "remote");
     setLocationCity(user.locationCity ?? "");
@@ -142,6 +144,7 @@ export default function ProfileScreen() {
         lastName: lastName.trim(),
         targetRoleKey: targetRoleKey || undefined,
         positionLevel: positionLevel || undefined,
+        degree: degree.trim() || undefined,
         skills,
         locationPreference,
         locationCity: locationPreference === "onsite" ? locationCity.trim() : "",
@@ -315,6 +318,21 @@ export default function ProfileScreen() {
                   );
                 })}
               </View>
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Degree</Text>
+              <TextInput
+                autoCapitalize="words"
+                onChangeText={(value) => {
+                  setDegree(value);
+                  resetSaveState();
+                }}
+                placeholder="e.g. B.Tech Computer Science"
+                placeholderTextColor={colors.outline}
+                style={styles.input}
+                value={degree}
+              />
             </View>
 
             <View style={styles.formGroup}>

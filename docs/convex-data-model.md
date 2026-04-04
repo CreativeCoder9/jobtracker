@@ -9,6 +9,7 @@ Source of truth: `convex/schema.ts`
 Stores identity mapping (`tokenIdentifier`) and profile preferences used for ranking:
 
 - role targeting
+- degree
 - skills
 - position level
 - location preference
