@@ -101,4 +101,26 @@ export default defineSchema({
     .index("by_company_id", ["companyId"])
     .index("by_companyname", ["companyName"])
     .index("by_crawl_key", ["crawlKey"]),
+
+  crawlQueue: defineTable({
+    crawlKey: v.string(),
+    companyId: v.id("companies"),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("running"),
+      v.literal("completed"),
+      v.literal("failed"),
+      v.literal("cancelled"),
+    ),
+    attempt: v.number(),
+    nextRunAt: v.number(),
+    lockedAt: v.union(v.number(), v.null()),
+    workerId: v.union(v.string(), v.null()),
+    lastError: v.union(v.string(), v.null()),
+    lastRunAt: v.union(v.number(), v.null()),
+    resultCount: v.union(v.number(), v.null()),
+  })
+    .index("by_crawl_key", ["crawlKey"])
+    .index("by_status_and_nextRunAt", ["status", "nextRunAt"])
+    .index("by_company_id", ["companyId"]),
 });

@@ -32,8 +32,34 @@ For prod:
    - `npx convex data`
 2. Confirm expected indexes and functions:
    - `npx convex function-spec`
+   - ensure `crawlQueue`, `crawlWorker`, `crawlIngestion` internal functions are present
 3. Smoke check critical table:
    - `npx convex data crawlOptimisation --limit 5 --format json`
+   - `npx convex data crawlQueue --limit 20 --format json`
+
+## Crawl Queue Operations
+
+Useful internal operations:
+
+- stats:
+  - `npx convex run crawlQueue:getStats`
+- list recent failures:
+  - `npx convex run crawlQueue:listFailures "{\"limit\":20}"`
+- requeue failed rows:
+  - `npx convex run crawlQueue:requeueFailed "{\"limit\":100}"`
+- requeue one crawl key:
+  - `npx convex run crawlQueue:requeueByCrawlKey "{\"crawlKey\":\"<crawl-key>\"}"`
+- cancel queued/running crawls for a company:
+  - `npx convex run crawlQueue:cancelByCompanyId "{\"companyId\":\"<company-id>\"}"`
+
+Manual queue kick:
+
+- enqueue from crawl table:
+  - `npx convex run crawlQueue:enqueueFromCrawlOptimisation "{\"limit\":200}"`
+- run dispatcher once:
+  - `npx convex run crawlQueue:runDispatcher`
+- run timeout watchdog manually for a lease (debug):
+  - `npx convex run crawlQueue:timeoutIfStillRunning "{\"queueId\":\"<queue-id>\",\"workerId\":\"<worker-id>\",\"lockedAt\":<locked-at-ms>}\"`
 
 ## Migration/Backfill Pattern
 

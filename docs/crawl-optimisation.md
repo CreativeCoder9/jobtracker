@@ -29,12 +29,15 @@ On `trackedCompanies.track`:
 5. Insert crawl row only if not present.
 6. Store same `crawlKey` on tracked row.
 7. Store `companyId` on crawl row to support company-scoped crawl controls.
+8. Schedule incremental enqueue for this `crawlKey` (`crawlQueue.enqueueIncremental`).
+9. Trigger dispatcher immediately (`crawlQueue.runDispatcher`) so crawl starts without waiting for periodic enqueue.
 
 On `trackedCompanies.untrack`:
 
 1. Decrement company follower count.
 2. If follower count becomes `0`, delete all `crawlOptimisation` rows for that `companyId`.
-3. If follower count is still above `0`, keep crawl rows.
+3. If follower count becomes `0`, cancel queued/running crawl queue rows for that company (`crawlQueue.cancelByCompanyId`).
+4. If follower count is still above `0`, keep crawl rows.
 
 ## Reverse Lookup Path
 
@@ -75,6 +78,46 @@ Required env vars:
 Example run:
 
 - `npx convex run tinyfish:runCrawlByKey "{\"crawlKey\":\"<your-crawl-key>\"}"`
+
+## Production Crawl Queue Pipeline
+
+Implemented modules:
+
+- `convex/crawlQueue.ts`
+- `convex/crawlWorker.ts`
+- `convex/crawlIngestion.ts`
+- `convex/crons.ts`
+
+Queue behavior:
+
+1. `crawlQueue.enqueueFromCrawlOptimisation` upserts queue rows by `crawlKey`.
+2. `crawlQueue.enqueueFullSweep` re-enqueues all crawl rows for daily recrawl.
+3. `crawlQueue.leasePending` leases only `pending` rows due at `nextRunAt` and enforces a global max of `2` running rows.
+4. `crawlQueue.runDispatcher` schedules a 5-minute watchdog for each leased row, then processes leased rows (max 2 per invocation).
+5. `crawlQueue.timeoutIfStillRunning` requeues a job only if the same lease is still running after 5 minutes.
+6. `crawlQueue.reapStaleLocks` requeues stuck `running` rows as backup recovery.
+
+Worker behavior (`crawlWorker.runOne`):
+
+- loads queue row
+- cancels crawl if company missing or `followerCount <= 0`
+- calls TinyFish by `crawlKey`
+- normalizes jobs and ingests via `crawlIngestion.ingestJobsFromCrawl`
+- marks queue row `completed`, `pending` (retry), `failed`, or `cancelled`
+
+Ingestion behavior:
+
+- dedupe/upsert fingerprint is:
+  - `companyId + normalized title + normalized location + normalized employmentType`
+- Convex `_id` remains the primary row id.
+- fanout uses `trackedCompanies.listTrackedUserIdsByCrawlKey(crawlKey)`.
+- alert writes are idempotent via `jobAlerts.by_user_and_job`.
+
+Cron schedule:
+
+- every minute: dispatcher
+- every 30 minutes: stale lock reaper (backup safety net)
+- daily 02:15: full sweep
 
 ## Why This Works
 

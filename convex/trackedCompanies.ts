@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { internalQuery, mutation, query } from "./_generated/server";
 import { getCurrentUser, getCurrentUserOrCreate } from "./lib/auth";
 import { buildCrawlKey } from "./lib/crawlKey";
@@ -73,6 +74,10 @@ export const track = mutation({
     await ctx.db.patch(args.companyId, {
       followerCount: company.followerCount + 1,
     });
+    await ctx.scheduler.runAfter(0, internal.crawlQueue.enqueueIncremental, {
+      crawlKeys: [crawlKey],
+    });
+    await ctx.scheduler.runAfter(0, internal.crawlQueue.runDispatcher, {});
 
     return trackedId;
   },
@@ -109,6 +114,10 @@ export const untrack = mutation({
     });
 
     if (nextFollowerCount === 0) {
+      await ctx.runMutation(internal.crawlQueue.cancelByCompanyId, {
+        companyId: args.companyId,
+      });
+
       while (true) {
         const crawlRows = await ctx.db
           .query("crawlOptimisation")

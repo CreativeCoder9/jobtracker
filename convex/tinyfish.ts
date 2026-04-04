@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { action, internalAction } from "./_generated/server";
+import { internalAction } from "./_generated/server";
 
 type TinyFishRunResponse = {
   id?: string;
@@ -179,34 +179,3 @@ export const runCrawlById = internalAction({
   },
 });
 
-export const runDemo = internalAction({
-  args: {},
-  handler: async (ctx) => {
-    const crawlRow = (await ctx.runQuery(internal.crawlOptimisation.getFirst, {})) as
-      | (CrawlRow & { _id: string })
-      | null;
-    if (!crawlRow) {
-      throw new Error("No crawlOptimisation rows found");
-    }
-
-    return await ctx.runAction(internal.tinyfish.runCrawlById, {
-      crawlOptimisationId: crawlRow._id as any,
-    });
-  },
-});
-
-export const runPublicDemo = action({
-  args: {},
-  handler: async (ctx) => {
-    const crawlRow = (await ctx.runQuery(internal.crawlOptimisation.getFirst, {})) as
-      | (CrawlRow & { _id: string })
-      | null;
-    if (!crawlRow) {
-      throw new Error("No crawlOptimisation rows found");
-    }
-
-    return await ctx.runAction(internal.tinyfish.runCrawlById, {
-      crawlOptimisationId: crawlRow._id as any,
-    });
-  },
-});

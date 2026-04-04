@@ -9,7 +9,11 @@
  */
 
 import type * as companies from "../companies.js";
+import type * as crawlIngestion from "../crawlIngestion.js";
 import type * as crawlOptimisation from "../crawlOptimisation.js";
+import type * as crawlQueue from "../crawlQueue.js";
+import type * as crawlWorker from "../crawlWorker.js";
+import type * as crons from "../crons.js";
 import type * as jobAlerts from "../jobAlerts.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_auth from "../lib/auth.js";
@@ -30,7 +34,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   companies: typeof companies;
+  crawlIngestion: typeof crawlIngestion;
   crawlOptimisation: typeof crawlOptimisation;
+  crawlQueue: typeof crawlQueue;
+  crawlWorker: typeof crawlWorker;
+  crons: typeof crons;
   jobAlerts: typeof jobAlerts;
   jobs: typeof jobs;
   "lib/auth": typeof lib_auth;

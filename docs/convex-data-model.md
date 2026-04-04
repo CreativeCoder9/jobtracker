@@ -96,9 +96,25 @@ Key indexes:
 - `by_company_id`
 - `by_crawl_key`
 
+### `crawlQueue`
+
+Operational crawl execution queue:
+
+- `crawlKey`, `companyId`
+- `status` (`pending | running | completed | failed | cancelled`)
+- lease/retry fields: `attempt`, `nextRunAt`, `lockedAt`, `workerId`, `lastError`, `lastRunAt`
+- observability field: `resultCount`
+
+Key indexes:
+
+- `by_crawl_key`
+- `by_status_and_nextRunAt`
+- `by_company_id`
+
 ## Relationship Notes
 
 - `trackedCompanies.crawlKey` links users to `crawlOptimisation.crawlKey`.
 - `crawlOptimisation.companyId` is kept so crawls can be managed by company lifecycle (for example, stop when follower count reaches zero).
 - This linkage enables reverse lookup from crawl result to impacted users.
 - `crawlKey` generation lives in `convex/lib/crawlKey.ts`.
+- `crawlQueue.crawlKey` links execution state back to `crawlOptimisation` and tracked-user fanout.
