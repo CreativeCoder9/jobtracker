@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalQuery, mutation, query } from "./_generated/server";
-import { getCurrentUser, getCurrentUserOrThrow } from "./lib/auth";
+import { getCurrentUser, getCurrentUserOrCreate } from "./lib/auth";
 import { buildCrawlKey } from "./lib/crawlKey";
 
 export const track = mutation({
@@ -8,7 +8,7 @@ export const track = mutation({
     companyId: v.id("companies"),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUserOrThrow(ctx);
+    const user = await getCurrentUserOrCreate(ctx);
     const userId = user._id;
     const company = await ctx.db.get(args.companyId);
     if (!company) {
@@ -83,7 +83,7 @@ export const untrack = mutation({
     companyId: v.id("companies"),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUserOrThrow(ctx);
+    const user = await getCurrentUserOrCreate(ctx);
     const userId = user._id;
     const company = await ctx.db.get(args.companyId);
     if (!company) {

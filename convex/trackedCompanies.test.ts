@@ -105,3 +105,32 @@ test("untrack decrements followerCount and no-ops when not tracked", async () =>
   const company = await t.query(api.companies.getById, { companyId });
   expect(company?.followerCount).toBe(0);
 });
+
+test("track creates missing user profile when identity exists", async () => {
+  const t = convexTest(schema, modules);
+  const identity = t.withIdentity({
+    tokenIdentifier: "token|track-no-profile",
+    name: "No Profile User",
+    email: "noprofile@example.com",
+  });
+
+  const companyId = await t.run(async (ctx) => {
+    return await ctx.db.insert("companies", {
+      name: "Bootstrap Co",
+      industry: "SaaS",
+      description: "Profile bootstrap test",
+      logoUrl: "https://example.com/logo.png",
+      location: "Remote",
+      followerCount: 0,
+      openRoleCount: 0,
+      isSpotlight: false,
+      tags: ["SaaS"],
+    });
+  });
+
+  await identity.mutation(api.trackedCompanies.track, { companyId });
+
+  const me = await identity.query(api.users.getMe, {});
+  expect(me).not.toBeNull();
+  expect(me?.email).toBe("noprofile@example.com");
+});

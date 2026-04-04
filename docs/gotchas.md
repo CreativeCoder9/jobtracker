@@ -65,7 +65,21 @@ When changing `trackedCompanies.track`, verify all three outcomes still happen:
 2. company follower count adjusted correctly
 3. crawl row dedupe/linkage behavior remains correct
 
-## 6) Keep Convex Guidelines in Mind
+## 6) Auth/Profile Race on Early User Actions
+
+Symptom:
+
+- User is signed in but `track` fails with `Not authenticated`.
+
+Cause:
+
+- Convex identity exists but the `users` table row has not been created yet.
+
+Current mitigation:
+
+- `trackedCompanies.track` and `untrack` call `getCurrentUserOrCreate` to auto-bootstrap a missing user row in mutation context.
+
+## 7) Keep Convex Guidelines in Mind
 
 Always check:
 
@@ -76,4 +90,3 @@ Especially for:
 - validators on functions
 - index-based query patterns
 - avoiding unbounded `.collect()` in hot paths
-
