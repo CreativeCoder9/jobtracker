@@ -127,11 +127,20 @@ export const updateProfile = mutation({
     lastName: v.optional(v.string()),
     targetJobTitle: v.optional(v.string()),
     targetRoleKey: v.optional(v.string()),
+    positionLevel: v.optional(
+      v.union(
+        v.literal("intern"),
+        v.literal("junior"),
+        v.literal("mid"),
+        v.literal("senior"),
+      ),
+    ),
     skills: v.optional(v.array(v.string())),
     locationPreference: v.optional(
       v.union(v.literal("remote"), v.literal("hybrid"), v.literal("onsite")),
     ),
     locationCity: v.optional(v.string()),
+    locationCountry: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -156,9 +165,11 @@ export const updateProfile = mutation({
       avatarUrl?: string;
       targetJobTitle?: string;
       targetRoleKey?: string;
+      positionLevel?: "intern" | "junior" | "mid" | "senior";
       skills?: string[];
       locationPreference?: "remote" | "hybrid" | "onsite";
       locationCity?: string;
+      locationCountry?: string;
     } = {};
 
     if (args.targetRoleKey !== undefined) {
@@ -186,11 +197,17 @@ export const updateProfile = mutation({
     if (args.skills !== undefined) {
       patch.skills = args.skills;
     }
+    if (args.positionLevel !== undefined) {
+      patch.positionLevel = args.positionLevel;
+    }
     if (args.locationPreference !== undefined) {
       patch.locationPreference = args.locationPreference;
     }
     if (args.locationCity !== undefined) {
       patch.locationCity = args.locationCity;
+    }
+    if (args.locationCountry !== undefined) {
+      patch.locationCountry = args.locationCountry;
     }
 
     const combinedName = `${(args.firstName ?? user?.firstName ?? "").trim()} ${(args.lastName ?? user?.lastName ?? "").trim()}`.trim();

@@ -59,7 +59,7 @@ test("getMe returns null for unauthenticated and user doc for authenticated", as
   expect(me?.role).toBe("user");
 });
 
-test("updateProfile persists target role, skills, and location fields", async () => {
+test("updateProfile persists target role, level, skills, and location fields", async () => {
   const t = convexTest(schema, modules);
   const identity = t.withIdentity({
     tokenIdentifier: "token|user-3",
@@ -69,17 +69,21 @@ test("updateProfile persists target role, skills, and location fields", async ()
   await identity.mutation(api.users.upsertUser, {});
   await identity.mutation(api.users.updateProfile, {
     targetRoleKey: "product_manager",
+    positionLevel: "senior",
     skills: ["Product Strategy", "SQL", "A/B Testing"],
     locationPreference: "onsite",
     locationCity: "New York",
+    locationCountry: "United States",
   });
 
   const me = await identity.query(api.users.getMe, {});
   expect(me?.targetRoleKey).toBe("product_manager");
   expect(me?.targetJobTitle).toBe("Product Manager");
+  expect(me?.positionLevel).toBe("senior");
   expect(me?.skills).toEqual(["Product Strategy", "SQL", "A/B Testing"]);
   expect(me?.locationPreference).toBe("onsite");
   expect(me?.locationCity).toBe("New York");
+  expect(me?.locationCountry).toBe("United States");
 });
 
 test("listTargetRoles returns standardized role options", async () => {

@@ -28,6 +28,13 @@ const locationOptions = [
   { label: "On-site", value: "onsite" as const },
 ];
 
+const positionLevelOptions = [
+  { label: "Intern", value: "intern" as const },
+  { label: "Junior", value: "junior" as const },
+  { label: "Mid", value: "mid" as const },
+  { label: "Senior", value: "senior" as const },
+];
+
 export default function ProfileScreen() {
   usePushNotifications();
 
@@ -47,9 +54,13 @@ export default function ProfileScreen() {
   const [isRolePickerOpen, setIsRolePickerOpen] = useState(false);
   const [skills, setSkills] = useState<string[]>([]);
   const [skillInput, setSkillInput] = useState("");
+  const [positionLevel, setPositionLevel] = useState<
+    "intern" | "junior" | "mid" | "senior" | ""
+  >("");
   const [locationPreference, setLocationPreference] =
     useState<"remote" | "hybrid" | "onsite">("remote");
   const [locationCity, setLocationCity] = useState("");
+  const [locationCountry, setLocationCountry] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "error">("idle");
@@ -66,9 +77,11 @@ export default function ProfileScreen() {
     setTargetRoleKey(user.targetRoleKey ?? "");
     setIsRolePickerOpen(!(user.targetRoleKey ?? ""));
     setRoleQuery("");
+    setPositionLevel(user.positionLevel ?? "");
     setSkills(user.skills ?? []);
     setLocationPreference(user.locationPreference ?? "remote");
     setLocationCity(user.locationCity ?? "");
+    setLocationCountry(user.locationCountry ?? "");
   }, [userKey, user]);
 
   const selectedRoleLabel = useMemo(() => {
@@ -128,9 +141,11 @@ export default function ProfileScreen() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         targetRoleKey: targetRoleKey || undefined,
+        positionLevel: positionLevel || undefined,
         skills,
         locationPreference,
         locationCity: locationPreference === "onsite" ? locationCity.trim() : "",
+        locationCountry: locationPreference === "onsite" ? locationCountry.trim() : "",
       });
 
       setSaveState("saved");
@@ -270,6 +285,39 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.formGroup}>
+              <Text style={styles.label}>Position Level</Text>
+              <View style={styles.levelPills}>
+                {positionLevelOptions.map((option) => {
+                  const selected = option.value === positionLevel;
+                  return (
+                    <Pressable
+                      accessibilityRole="button"
+                      key={option.value}
+                      onPress={() => {
+                        setPositionLevel(option.value);
+                        resetSaveState();
+                      }}
+                      style={({ pressed }) => [
+                        styles.levelPill,
+                        selected && styles.levelPillSelected,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.levelPillLabel,
+                          selected && styles.levelPillLabelSelected,
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.formGroup}>
               <Text style={styles.label}>Skills</Text>
               <View style={styles.skillsCloud}>
                 {skills.map((skill) => (
@@ -335,16 +383,35 @@ export default function ProfileScreen() {
               </View>
 
               {locationPreference === "onsite" ? (
-                <TextInput
-                  onChangeText={(value) => {
-                    setLocationCity(value);
-                    resetSaveState();
-                  }}
-                  placeholder="City"
-                  placeholderTextColor={colors.outline}
-                  style={styles.input}
-                  value={locationCity}
-                />
+                <View style={styles.locationFields}>
+                  <View style={styles.formGroup}>
+                    <Text style={styles.label}>City</Text>
+                    <TextInput
+                      onChangeText={(value) => {
+                        setLocationCity(value);
+                        resetSaveState();
+                      }}
+                      placeholder="Enter city"
+                      placeholderTextColor={colors.outline}
+                      style={styles.input}
+                      value={locationCity}
+                    />
+                  </View>
+                  <View style={styles.formGroup}>
+                    <Text style={styles.label}>Country</Text>
+                    <TextInput
+                      autoCapitalize="words"
+                      onChangeText={(value) => {
+                        setLocationCountry(value);
+                        resetSaveState();
+                      }}
+                      placeholder="Enter country"
+                      placeholderTextColor={colors.outline}
+                      style={styles.input}
+                      value={locationCountry}
+                    />
+                  </View>
+                </View>
               ) : null}
             </View>
 
@@ -553,6 +620,39 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
+  },
+  locationFields: {
+    gap: 10,
+  },
+  levelPills: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  levelPill: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.12)",
+    borderRadius: radius.full,
+    borderWidth: 1,
+    justifyContent: "center",
+    minHeight: 34,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  levelPillSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  levelPillLabel: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.bodyBold,
+    fontSize: 10,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  levelPillLabelSelected: {
+    color: colors.surfaceContainerLowest,
   },
   locationPill: {
     alignItems: "center",

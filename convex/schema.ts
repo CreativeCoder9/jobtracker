@@ -12,11 +12,20 @@ export default defineSchema({
     avatarUrl: v.optional(v.string()),
     targetJobTitle: v.optional(v.string()),
     targetRoleKey: v.optional(v.string()),
+    positionLevel: v.optional(
+      v.union(
+        v.literal("intern"),
+        v.literal("junior"),
+        v.literal("mid"),
+        v.literal("senior"),
+      ),
+    ),
     skills: v.optional(v.array(v.string())),
     locationPreference: v.optional(
       v.union(v.literal("remote"), v.literal("hybrid"), v.literal("onsite")),
     ),
     locationCity: v.optional(v.string()),
+    locationCountry: v.optional(v.string()),
     expoPushToken: v.optional(v.string()),
   }).index("by_token_identifier", ["tokenIdentifier"]),
 

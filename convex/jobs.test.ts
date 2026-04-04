@@ -58,8 +58,36 @@ test("calculateRelevance scores title, skills, and location dimensions", () => {
     locationCity: "Denver",
   });
   expect(locationOnly.titleScore).toBe(0);
+  expect(locationOnly.positionLevelScore).toBe(0);
   expect(locationOnly.skillsScore).toBe(0);
   expect(locationOnly.locationScore).toBe(20);
+});
+
+test("calculateRelevance scores matching position level", () => {
+  const seniorJob = {
+    title: "Senior Backend Engineer",
+    description: "Lead API design and mentor engineers",
+    requirements: "7+ years experience with distributed systems",
+    location: "Remote",
+  };
+
+  const levelMatch = calculateRelevance(seniorJob, {
+    targetJobTitle: "Backend Engineer",
+    positionLevel: "senior",
+    skills: [],
+    locationPreference: "onsite",
+    locationCity: "Denver",
+  });
+  expect(levelMatch.positionLevelScore).toBe(10);
+
+  const levelMismatch = calculateRelevance(seniorJob, {
+    targetJobTitle: "Backend Engineer",
+    positionLevel: "intern",
+    skills: [],
+    locationPreference: "onsite",
+    locationCity: "Denver",
+  });
+  expect(levelMismatch.positionLevelScore).toBe(0);
 });
 
 test("fanout creates alert at threshold >= 70", async () => {

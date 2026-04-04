@@ -11,10 +11,13 @@ import {
 type RelevanceScore = {
   score: number;
   titleScore: number;
+  positionLevelScore: number;
   skillsScore: number;
   locationScore: number;
   matchReasons: string[];
 };
+
+type PositionLevel = "intern" | "junior" | "mid" | "senior";
 
 function tokenize(value: string): string[] {
   return value
@@ -88,10 +91,61 @@ function calculateSkillsScore(
   return { score: Math.round(ratio * 40), topSkill };
 }
 
+function inferPositionLevelFromText(text: string): PositionLevel | null {
+  const normalized = text.toLowerCase();
+
+  if (
+    normalized.includes("intern") ||
+    normalized.includes("internship") ||
+    normalized.includes("trainee")
+  ) {
+    return "intern";
+  }
+  if (
+    normalized.includes("junior") ||
+    normalized.includes("entry level") ||
+    normalized.includes("associate")
+  ) {
+    return "junior";
+  }
+  if (
+    normalized.includes("senior") ||
+    normalized.includes("staff") ||
+    normalized.includes("principal") ||
+    normalized.includes("lead")
+  ) {
+    return "senior";
+  }
+  if (normalized.includes("mid") || normalized.includes("mid level")) {
+    return "mid";
+  }
+
+  return null;
+}
+
+function calculatePositionLevelScore(
+  job: Pick<Doc<"jobs">, "title" | "description" | "requirements">,
+  positionLevel?: PositionLevel,
+): number {
+  if (!positionLevel) {
+    return 0;
+  }
+
+  const detectedLevel = inferPositionLevelFromText(
+    `${job.title} ${job.description} ${job.requirements}`,
+  );
+  if (!detectedLevel) {
+    return 0;
+  }
+
+  return detectedLevel === positionLevel ? 10 : 0;
+}
+
 function calculateLocationScore(
   jobLocation: string,
   locationPreference?: "remote" | "hybrid" | "onsite",
   locationCity?: string,
+  locationCountry?: string,
 ): number {
   const normalizedLocation = jobLocation.toLowerCase();
 
@@ -105,8 +159,9 @@ function calculateLocationScore(
 
   if (
     locationPreference === "onsite" &&
-    locationCity &&
-    normalizedLocation.includes(locationCity.toLowerCase())
+    ((locationCity && normalizedLocation.includes(locationCity.toLowerCase())) ||
+      (locationCountry &&
+        normalizedLocation.includes(locationCountry.toLowerCase())))
   ) {
     return 20;
   }
@@ -120,9 +175,11 @@ export function calculateRelevance(
     Doc<"users">,
     | "targetJobTitle"
     | "targetRoleKey"
+    | "positionLevel"
     | "skills"
     | "locationPreference"
     | "locationCity"
+    | "locationCountry"
   >,
 ): RelevanceScore {
   const titleScore = calculateTitleScore(
@@ -130,6 +187,7 @@ export function calculateRelevance(
     user.targetJobTitle,
     user.targetRoleKey,
   );
+  const positionLevelScore = calculatePositionLevelScore(job, user.positionLevel);
   const skills = calculateSkillsScore(
     `${job.title} ${job.requirements} ${job.description}`,
     user.skills,
@@ -138,9 +196,10 @@ export function calculateRelevance(
     job.location,
     user.locationPreference,
     user.locationCity,
+    user.locationCountry,
   );
 
-  const score = Math.round(titleScore + skills.score + locationScore);
+  const score = Math.round(titleScore + positionLevelScore + skills.score + locationScore);
 
   const preferredRoleLabel =
     (user.targetRoleKey && getRoleLabelByKey(user.targetRoleKey)) ??
@@ -156,11 +215,19 @@ export function calculateRelevance(
       priority: 0,
     },
     {
+      points: positionLevelScore,
+      reason:
+        positionLevelScore > 0 && user.positionLevel
+          ? `This role matches your ${user.positionLevel} level preference`
+          : null,
+      priority: 1,
+    },
+    {
       points: skills.score,
       reason: skills.topSkill
         ? `Your skill in ${skills.topSkill} is directly mentioned in this role`
-        : null,
-      priority: 1,
+          : null,
+      priority: 2,
     },
     {
       points: locationScore,
@@ -168,7 +235,7 @@ export function calculateRelevance(
         locationScore === 20 && user.locationPreference
           ? `This role matches your ${user.locationPreference} preference`
           : null,
-      priority: 2,
+      priority: 3,
     },
   ]
     .filter((candidate) => candidate.reason !== null)
@@ -186,6 +253,7 @@ export function calculateRelevance(
   return {
     score,
     titleScore,
+    positionLevelScore,
     skillsScore: skills.score,
     locationScore,
     matchReasons,
