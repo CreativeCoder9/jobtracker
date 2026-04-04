@@ -101,10 +101,27 @@ export const untrack = mutation({
       return null;
     }
 
+    const nextFollowerCount = Math.max(0, company.followerCount - 1);
+
     await ctx.db.delete(existing._id);
     await ctx.db.patch(args.companyId, {
-      followerCount: Math.max(0, company.followerCount - 1),
+      followerCount: nextFollowerCount,
     });
+
+    if (nextFollowerCount === 0) {
+      while (true) {
+        const crawlRows = await ctx.db
+          .query("crawlOptimisation")
+          .withIndex("by_company_id", (q) => q.eq("companyId", args.companyId))
+          .take(100);
+        if (crawlRows.length === 0) {
+          break;
+        }
+        for (const row of crawlRows) {
+          await ctx.db.delete(row._id);
+        }
+      }
+    }
 
     return existing._id;
   },

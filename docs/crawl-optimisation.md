@@ -30,6 +30,12 @@ On `trackedCompanies.track`:
 6. Store same `crawlKey` on tracked row.
 7. Store `companyId` on crawl row to support company-scoped crawl controls.
 
+On `trackedCompanies.untrack`:
+
+1. Decrement company follower count.
+2. If follower count becomes `0`, delete all `crawlOptimisation` rows for that `companyId`.
+3. If follower count is still above `0`, keep crawl rows.
+
 ## Reverse Lookup Path
 
 When a crawl result comes back with a `crawlKey`:

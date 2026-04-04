@@ -96,6 +96,14 @@ test("untrack decrements followerCount and no-ops when not tracked", async () =>
   const { t, identity, companyId } = await setupTrackedCompanyFixture();
 
   await identity.mutation(api.trackedCompanies.track, { companyId });
+  const crawlRowsBefore = await t.run(async (ctx) => {
+    return await ctx.db
+      .query("crawlOptimisation")
+      .withIndex("by_company_id", (q) => q.eq("companyId", companyId))
+      .collect();
+  });
+  expect(crawlRowsBefore.length).toBeGreaterThan(0);
+
   await identity.mutation(api.trackedCompanies.untrack, { companyId });
   await identity.mutation(api.trackedCompanies.untrack, { companyId });
 
@@ -104,6 +112,42 @@ test("untrack decrements followerCount and no-ops when not tracked", async () =>
 
   const company = await t.query(api.companies.getById, { companyId });
   expect(company?.followerCount).toBe(0);
+
+  const crawlRowsAfter = await t.run(async (ctx) => {
+    return await ctx.db
+      .query("crawlOptimisation")
+      .withIndex("by_company_id", (q) => q.eq("companyId", companyId))
+      .collect();
+  });
+  expect(crawlRowsAfter).toHaveLength(0);
+});
+
+test("untrack keeps crawl rows when followers remain above zero", async () => {
+  const { t, identity, companyId } = await setupTrackedCompanyFixture();
+  const secondIdentity = t.withIdentity({
+    tokenIdentifier: "token|tracked-user-2",
+    name: "Tracked User Two",
+  });
+
+  await secondIdentity.mutation(api.users.upsertUser, {});
+  await identity.mutation(api.trackedCompanies.track, { companyId });
+  await secondIdentity.mutation(api.trackedCompanies.track, { companyId });
+
+  const companyBefore = await t.query(api.companies.getById, { companyId });
+  expect(companyBefore?.followerCount).toBe(2);
+
+  await identity.mutation(api.trackedCompanies.untrack, { companyId });
+
+  const companyAfter = await t.query(api.companies.getById, { companyId });
+  expect(companyAfter?.followerCount).toBe(1);
+
+  const crawlRows = await t.run(async (ctx) => {
+    return await ctx.db
+      .query("crawlOptimisation")
+      .withIndex("by_company_id", (q) => q.eq("companyId", companyId))
+      .collect();
+  });
+  expect(crawlRows.length).toBeGreaterThan(0);
 });
 
 test("track creates missing user profile when identity exists", async () => {
