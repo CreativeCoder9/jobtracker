@@ -9,6 +9,7 @@
  */
 
 import type * as companies from "../companies.js";
+import type * as crawlOptimisation from "../crawlOptimisation.js";
 import type * as jobAlerts from "../jobAlerts.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_auth from "../lib/auth.js";
@@ -17,6 +18,7 @@ import type * as lib_roles from "../lib/roles.js";
 import type * as notifications from "../notifications.js";
 import type * as savedJobs from "../savedJobs.js";
 import type * as seed from "../seed.js";
+import type * as tinyfish from "../tinyfish.js";
 import type * as trackedCompanies from "../trackedCompanies.js";
 import type * as users from "../users.js";
 
@@ -28,6 +30,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   companies: typeof companies;
+  crawlOptimisation: typeof crawlOptimisation;
   jobAlerts: typeof jobAlerts;
   jobs: typeof jobs;
   "lib/auth": typeof lib_auth;
@@ -36,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   savedJobs: typeof savedJobs;
   seed: typeof seed;
+  tinyfish: typeof tinyfish;
   trackedCompanies: typeof trackedCompanies;
   users: typeof users;
 }>;

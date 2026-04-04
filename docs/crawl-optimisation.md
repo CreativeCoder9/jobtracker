@@ -47,6 +47,35 @@ Helper query:
 
 - `trackedCompanies.listTrackedUserIdsByCrawlKey` (internal query)
 
+## TinyFish Test Call
+
+There is an internal action for first-pass API testing:
+
+- `internal.tinyfish.runCrawlByKey`
+
+Behavior:
+
+1. Loads the crawl row by `crawlKey`.
+2. Builds a strict JSON-output prompt for jobs extraction.
+3. Calls TinyFish `/run` with `url` and `goal`.
+4. Returns request + provider response payload for inspection.
+
+Prompt behavior notes:
+
+- Agent must verify what each input field is for before typing.
+- Agent must not place role text in location fields (or vice versa).
+- If separate role + location fields exist, fill both then submit once.
+- If only one search field exists, combine role + location and submit once.
+
+Required env vars:
+
+- `TINYFISH_API_KEY`
+- optional `TINYFISH_BASE_URL` (defaults to `https://agent.tinyfish.ai/v1/automation`)
+
+Example run:
+
+- `npx convex run tinyfish:runCrawlByKey "{\"crawlKey\":\"<your-crawl-key>\"}"`
+
 ## Why This Works
 
 - No multi-field dedupe query needed in hot path.
