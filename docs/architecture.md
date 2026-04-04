@@ -1,0 +1,59 @@
+# Architecture Overview
+
+## High-Level
+
+JobTracker is a mobile-first app where users:
+
+1. Sign in with Clerk
+2. Track companies
+3. Set profile preferences (role, level, location)
+4. Receive relevance-ranked job alerts
+
+## App Layers
+
+- UI/App routing: `app/` and `components/`
+- Client data access: `useQuery` and `useMutation` via Convex React client
+- Backend logic: `convex/*.ts`
+- Persistence: Convex tables in `convex/schema.ts`
+
+## Routing Structure
+
+- Root providers/layout: `app/_layout.tsx`
+- Auth routes: `app/(auth)/...`
+- Main tabs: `app/(tabs)/index.tsx`, `discover.tsx`, `profile.tsx`
+- Job details: `app/job/[id].tsx`
+
+## Auth + Backend Integration
+
+- Clerk provides user identity in client and server contexts.
+- Convex uses JWT validation configured in `convex/auth.config.ts`.
+- `useCurrentUser` ensures a Convex `users` row exists for signed-in Clerk users.
+
+## Core Backend Domains
+
+- `users.ts`: profile and preferences
+- `companies.ts`: company discovery/search
+- `trackedCompanies.ts`: tracking/untracking and crawl-key linkage
+- `jobs.ts`: job records and alert fanout
+- `jobAlerts.ts`: alert listing and read state
+- `savedJobs.ts`: user bookmarks
+- `notifications.ts`: push notifications
+- `seed.ts`: internal seed and maintenance helpers
+
+## Critical Data Flows
+
+### Track Company Flow
+
+1. User taps `Track` in Discover.
+2. `trackedCompanies.track` creates/keeps a tracked row.
+3. A deterministic `crawlKey` is generated.
+4. `crawlOptimisation` row is upserted by `crawlKey` (dedupe).
+5. `trackedCompanies` row stores the same `crawlKey`.
+
+### New Job Alert Flow
+
+1. Internal job creation runs `jobs.createJob`.
+2. `jobs.fanoutAlerts` computes per-user relevance.
+3. Alerts above threshold are inserted.
+4. Very high relevance can schedule push notification action.
+

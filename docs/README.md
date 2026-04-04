@@ -1,0 +1,29 @@
+# JobTracker Engineering Docs
+
+This folder is the engineering handbook for the project.
+
+## Start Here
+
+1. [Architecture Overview](./architecture.md)
+2. [Convex Data Model](./convex-data-model.md)
+3. [Crawl Optimisation Flow](./crawl-optimisation.md)
+4. [Local Development Workflow](./development-workflow.md)
+5. [Deployment Runbook](./deployment-runbook.md)
+6. [Testing Guide](./testing.md)
+7. [Gotchas and Pitfalls](./gotchas.md)
+
+## Stack Snapshot
+
+- Frontend: Expo + React Native + Expo Router
+- Auth: Clerk
+- Backend: Convex
+- Tests: Vitest + convex-test
+
+## Single Most Important Rule
+
+When changing Convex code, read:
+
+- `convex/_generated/ai/guidelines.md`
+
+This file defines project-specific rules and should be treated as authoritative.
+

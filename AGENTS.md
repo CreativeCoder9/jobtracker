@@ -5,3 +5,9 @@ When working on Convex code, **always read `convex/_generated/ai/guidelines.md` 
 
 Convex agent skills for common tasks can be installed by running `npx convex ai-files install`.
 <!-- convex-ai-end -->
+
+## Documentation Discipline
+
+- After finishing any implementation task, always update relevant documents in `docs/`.
+- Record all important engineering steps, decisions, migrations, and runbook notes in the docs.
+- Keep documentation changes in the same task/PR so future engineers can follow what changed and why.

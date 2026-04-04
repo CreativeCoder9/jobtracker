@@ -70,11 +70,12 @@ test("track writes crawlOptimisation row and avoids duplicate rows", async () =>
   const crawlRows = await t.run(async (ctx) => {
     return await ctx.db
       .query("crawlOptimisation")
-      .withIndex("by_companyname", (q) => q.eq("companyName", "Trackable Inc"))
+      .withIndex("by_company_id", (q) => q.eq("companyId", companyId))
       .collect();
   });
 
   expect(crawlRows).toHaveLength(1);
+  expect(crawlRows[0]?.companyId).toBe(companyId);
   expect(crawlRows[0]?.companyName).toBe("Trackable Inc");
   expect(crawlRows[0]?.crawlurl).toBe("https://trackable.example/careers");
   expect(crawlRows[0]?.targetRole).toBe("Backend Engineer");

@@ -504,9 +504,10 @@ export const insertMockCrawlOptimisationRow = internalMutation({
     }
 
     const mockRow = {
+      companyId,
       companyName: company.name,
       crawlKey: buildCrawlKey({
-        companyName: company.name,
+        companyId,
         crawlurl:
           company.careerPageUrl ??
           `https://careers.${company.name.toLowerCase().replace(/\s+/g, "-")}.example`,
@@ -574,8 +575,20 @@ export const backfillCrawlKeys = internalMutation({
   handler: async (ctx) => {
     let crawlRowsUpdated = 0;
     for await (const row of ctx.db.query("crawlOptimisation")) {
+      let companyId = row.companyId;
+      if (!companyId) {
+        const company = await ctx.db
+          .query("companies")
+          .withIndex("by_name", (q) => q.eq("name", row.companyName))
+          .unique();
+        if (!company) {
+          continue;
+        }
+        companyId = company._id;
+      }
+
       const crawlKey = buildCrawlKey({
-        companyName: row.companyName,
+        companyId,
         crawlurl: row.crawlurl,
         targetRole: row.targetRole,
         position: row.position,
@@ -584,9 +597,13 @@ export const backfillCrawlKeys = internalMutation({
         country: row.country,
       });
       if (row.crawlKey === crawlKey) {
+        if (!row.companyId) {
+          await ctx.db.patch(row._id, { companyId });
+          crawlRowsUpdated += 1;
+        }
         continue;
       }
-      await ctx.db.patch(row._id, { crawlKey });
+      await ctx.db.patch(row._id, { companyId, crawlKey });
       crawlRowsUpdated += 1;
     }
 
@@ -599,7 +616,7 @@ export const backfillCrawlKeys = internalMutation({
       }
 
       const crawlKey = buildCrawlKey({
-        companyName: company.name,
+        companyId: row.companyId,
         crawlurl: company.careerPageUrl ?? "",
         targetRole: user.targetJobTitle ?? "",
         position: user.positionLevel ?? "",

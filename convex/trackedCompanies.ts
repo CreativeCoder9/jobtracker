@@ -29,7 +29,7 @@ export const track = mutation({
     const city = user.locationCity ?? "";
     const country = user.locationCountry ?? "";
     const crawlKey = buildCrawlKey({
-      companyName: company.name,
+      companyId: args.companyId,
       crawlurl,
       targetRole,
       position,
@@ -45,6 +45,7 @@ export const track = mutation({
 
     if (!existingCrawlOptimisation) {
       await ctx.db.insert("crawlOptimisation", {
+        companyId: args.companyId,
         companyName: company.name,
         crawlKey,
         crawlurl,

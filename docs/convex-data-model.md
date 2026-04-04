@@ -1,0 +1,104 @@
+# Convex Data Model
+
+Source of truth: `convex/schema.ts`
+
+## Tables
+
+### `users`
+
+Stores identity mapping (`tokenIdentifier`) and profile preferences used for ranking:
+
+- role targeting
+- skills
+- position level
+- location preference
+- Expo push token
+
+Key index:
+
+- `by_token_identifier`
+
+### `companies`
+
+Discoverable companies with metadata:
+
+- name, industry, description
+- career page URL
+- follower count, open role count
+
+Key indexes:
+
+- `by_name`
+- full-text `search_companies`
+
+### `trackedCompanies`
+
+Tracks user-company follows and links to crawl rows:
+
+- `userId`
+- `companyId`
+- `crawlKey` (deterministic linkage key)
+
+Key indexes:
+
+- `by_user`
+- `by_company`
+- `by_user_and_company`
+- `by_crawl_key`
+
+### `jobs`
+
+Company job postings:
+
+- `companyId`, title, description, requirements
+- location, salary, employment type, application URL
+
+Key index:
+
+- `by_company`
+
+### `jobAlerts`
+
+Personalized alert records:
+
+- `userId`, `jobId`, `companyId`
+- `relevanceScore`, `matchReasons`, `isRead`
+
+Key indexes:
+
+- `by_user`
+- `by_user_and_read`
+- `by_user_and_job`
+
+### `savedJobs`
+
+Job bookmarks per user:
+
+- `userId`, `jobId`
+
+Key indexes:
+
+- `by_user`
+- `by_user_and_job`
+
+### `crawlOptimisation`
+
+Rows used by the crawl/request pipeline:
+
+- `companyId`
+- `companyName`
+- `crawlKey`
+- crawl parameters (`crawlurl`, role, position, location fields)
+
+Key indexes:
+
+- `by_companyname`
+- `by_company_id`
+- `by_crawl_key`
+
+## Relationship Notes
+
+- `trackedCompanies.crawlKey` links users to `crawlOptimisation.crawlKey`.
+- `crawlOptimisation.companyId` is kept so crawls can be managed by company lifecycle (for example, stop when follower count reaches zero).
+- This linkage enables reverse lookup from crawl result to impacted users.
+- `crawlKey` generation lives in `convex/lib/crawlKey.ts`.

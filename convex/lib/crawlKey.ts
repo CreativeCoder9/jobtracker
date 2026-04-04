@@ -1,5 +1,5 @@
 type CrawlKeyInput = {
-  companyName: string;
+  companyId: string;
   crawlurl: string;
   targetRole: string;
   position: string;
@@ -14,7 +14,7 @@ function normalizeSegment(value: string): string {
 
 export function buildCrawlKey(input: CrawlKeyInput): string {
   return [
-    normalizeSegment(input.companyName),
+    normalizeSegment(input.companyId),
     normalizeSegment(input.crawlurl),
     normalizeSegment(input.targetRole),
     normalizeSegment(input.position),
@@ -23,4 +23,3 @@ export function buildCrawlKey(input: CrawlKeyInput): string {
     normalizeSegment(input.country),
   ].join("|");
 }
-
