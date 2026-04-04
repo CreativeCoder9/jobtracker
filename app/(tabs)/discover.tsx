@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
@@ -92,7 +92,11 @@ export default function DiscoverScreen() {
     return (
       <View style={styles.spotlightSection}>
         <Text style={styles.sectionTitle}>Spotlight</Text>
-        <CompanyCard company={spotlightCompany} spotlight />
+        <CompanyCard
+          company={spotlightCompany}
+          onPress={(companyId) => router.push(`/company/${companyId}` as never)}
+          spotlight
+        />
       </View>
     );
   };
@@ -173,6 +177,7 @@ export default function DiscoverScreen() {
             <CompanyCard
               company={item}
               highlighted={params.companyId ? String(item._id) === String(params.companyId) : false}
+              onPress={(companyId) => router.push(`/company/${companyId}` as never)}
             />
           )}
           showsVerticalScrollIndicator={false}

@@ -22,6 +22,7 @@ JobTracker is a mobile-first app where users:
 - Auth routes: `app/(auth)/...`
 - Main tabs: `app/(tabs)/index.tsx`, `discover.tsx`, `profile.tsx`
 - Job details: `app/job/[id].tsx`
+- Company relevant-jobs view: `app/company/[id].tsx`
 
 ## Auth + Backend Integration
 
@@ -57,3 +58,12 @@ JobTracker is a mobile-first app where users:
 3. Alerts above threshold are inserted.
 4. Very high relevance can schedule push notification action.
 
+### Company Card -> Relevant Jobs View
+
+1. User taps a company card in Discover.
+2. App navigates to `app/company/[id].tsx`.
+3. Screen reads existing data only:
+   - `companies.getById`
+   - `jobs.listRelevantByCompanyForMe`
+4. Jobs are displayed with per-user relevance scores.
+5. If no relevant jobs exist, user is prompted to press `Track Company` to begin tracking/fill future data.

@@ -90,3 +90,16 @@ Especially for:
 - validators on functions
 - index-based query patterns
 - avoiding unbounded `.collect()` in hot paths
+
+## 8) Alert Read UX Is Manual in Job Detail
+
+Current behavior:
+
+- Opening an alert from dashboard no longer auto-marks it read.
+- Job detail has an explicit "mark as read" action beside save/bookmark.
+
+When changing alert UX, verify:
+
+1. dashboard unread list does not dismiss alerts on tap
+2. job detail mark-read action updates unread counts
+3. save/bookmark flow still works independently

@@ -34,8 +34,6 @@ export default function DashboardScreen() {
   const trackedCompanies = useQuery(api.trackedCompanies.listTrackedByMe) ?? [];
   const alertCounts = useQuery(api.jobAlerts.getAlertCounts) ?? { total: 0, unread: 0 };
 
-  const markRead = useMutation(api.jobAlerts.markRead);
-
   const marketEdgePercent = useMemo(() => {
     if (trackedCompanies.length === 0) {
       return 0;
@@ -53,8 +51,7 @@ export default function DashboardScreen() {
     user?.firstName?.trim() || user?.name?.trim() || user?.email?.trim() || "there";
   const targetRoleLabel = user?.targetJobTitle?.trim() ?? "";
 
-  const onAlertPress = async (alertId: Id<"jobAlerts">, jobId: Id<"jobs">) => {
-    await markRead({ alertId });
+  const onAlertPress = (_alertId: Id<"jobAlerts">, jobId: Id<"jobs">) => {
     router.push(`/job/${jobId}`);
   };
 

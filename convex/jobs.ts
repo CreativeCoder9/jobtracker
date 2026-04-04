@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { Doc } from "./_generated/dataModel";
 import { internalMutation, query } from "./_generated/server";
+import { getCurrentUser } from "./lib/auth";
 import {
   getRoleLabelByKey,
   inferRoleKeyFromJobTitle,
@@ -288,6 +289,36 @@ export const listByCompany = query({
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
       .order("desc")
       .take(20);
+  },
+});
+
+export const listRelevantByCompanyForMe = query({
+  args: {
+    companyId: v.id("companies"),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return [];
+    }
+
+    const jobs = await ctx.db
+      .query("jobs")
+      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
+      .order("desc")
+      .take(50);
+
+    return jobs
+      .map((job) => {
+        const relevance = calculateRelevance(job, user);
+        return {
+          ...job,
+          relevanceScore: relevance.score,
+          matchReasons: relevance.matchReasons,
+        };
+      })
+      .filter((job) => job.relevanceScore >= 70)
+      .sort((a, b) => b.relevanceScore - a.relevanceScore);
   },
 });
 

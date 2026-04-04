@@ -204,3 +204,46 @@ test("fanout schedules push at threshold >= 85 and skips alerts below 70", async
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
+
+test("listRelevantByCompanyForMe returns only relevant jobs with scores", async () => {
+  const t = convexTest(schema, modules);
+  const identity = t.withIdentity({
+    tokenIdentifier: "token|jobs-relevant-list-user",
+    name: "Relevant List User",
+  });
+
+  await identity.mutation(api.users.upsertUser, {});
+  await identity.mutation(api.users.updateProfile, {
+    targetRoleKey: "backend_engineer",
+    skills: ["TypeScript"],
+    locationPreference: "remote",
+  });
+
+  const companyId = await createCompany(t);
+
+  await t.mutation(internal.jobs.createJob, {
+    companyId,
+    title: "Backend Engineer",
+    description: "Build APIs",
+    requirements: "TypeScript required",
+    location: "Remote",
+    employmentType: "Full-time",
+    applicationUrl: "https://example.com/jobs/backend-relevant",
+  });
+
+  await t.mutation(internal.jobs.createJob, {
+    companyId,
+    title: "Sales Manager",
+    description: "Lead sales operations",
+    requirements: "CRM expertise",
+    location: "Onsite - Dallas",
+    employmentType: "Full-time",
+    applicationUrl: "https://example.com/jobs/sales-irrelevant",
+  });
+
+  const relevantJobs = await identity.query(api.jobs.listRelevantByCompanyForMe, { companyId });
+
+  expect(relevantJobs).toHaveLength(1);
+  expect(relevantJobs[0]?.title).toBe("Backend Engineer");
+  expect(relevantJobs[0]?.relevanceScore).toBeGreaterThanOrEqual(70);
+});

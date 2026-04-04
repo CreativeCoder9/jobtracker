@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "convex/react";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   Linking,
   Pressable,
@@ -32,10 +33,20 @@ function ringColor(score: number) {
   return colors.outline;
 }
 
+function splitParagraphs(content: string): string[] {
+  return content
+    .split(/\r?\n\s*\r?\n/g)
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph.length > 0);
+}
+
 export default function JobDetailScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const [isBookmarkBusy, setIsBookmarkBusy] = useState(false);
+  const [isMarkReadBusy, setIsMarkReadBusy] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<"saved" | "removed" | null>(null);
+  const [readFeedback, setReadFeedback] = useState(false);
 
   const paramId = params.id;
   const jobIdValue = Array.isArray(paramId) ? paramId[0] : paramId;
@@ -49,13 +60,6 @@ export default function JobDetailScreen() {
   const unsaveJob = useMutation(api.savedJobs.unsave);
   const markRead = useMutation(api.jobAlerts.markRead);
 
-  useEffect(() => {
-    if (!alert || alert.isRead) {
-      return;
-    }
-    void markRead({ alertId: alert._id });
-  }, [alert, markRead]);
-
   const onToggleSaved = async () => {
     if (!jobId || typeof isSaved !== "boolean" || isBookmarkBusy) {
       return;
@@ -65,9 +69,12 @@ export default function JobDetailScreen() {
       setIsBookmarkBusy(true);
       if (isSaved) {
         await unsaveJob({ jobId });
+        setSaveFeedback("removed");
       } else {
         await saveJob({ jobId });
+        setSaveFeedback("saved");
       }
+      setTimeout(() => setSaveFeedback(null), 1600);
     } finally {
       setIsBookmarkBusy(false);
     }
@@ -89,6 +96,21 @@ export default function JobDetailScreen() {
     }
   };
 
+  const onMarkRead = async () => {
+    if (!alert || alert.isRead || isMarkReadBusy) {
+      return;
+    }
+
+    try {
+      setIsMarkReadBusy(true);
+      await markRead({ alertId: alert._id });
+      setReadFeedback(true);
+      setTimeout(() => setReadFeedback(false), 1600);
+    } finally {
+      setIsMarkReadBusy(false);
+    }
+  };
+
   const ringSize = 74;
   const strokeWidth = 7;
   const radiusValue = (ringSize - strokeWidth) / 2;
@@ -100,6 +122,16 @@ export default function JobDetailScreen() {
     typeof isSaved === "boolean" && isSaved ? "bookmark" : "bookmark-outline";
   const bookmarkColor =
     typeof isSaved === "boolean" && isSaved ? colors.primary : colors.onSurface;
+  const canMarkRead = Boolean(alert && !alert.isRead && !isMarkReadBusy);
+  const showReadDone = Boolean(alert?.isRead) || readFeedback;
+  const saveStateLabel =
+    saveFeedback === "saved"
+      ? "Saved"
+      : saveFeedback === "removed"
+        ? "Removed"
+        : typeof isSaved === "boolean" && isSaved
+          ? "Saved"
+          : null;
 
   return (
     <View style={styles.screen}>
@@ -113,20 +145,48 @@ export default function JobDetailScreen() {
             fontSize: 16,
           },
           headerRight: () => (
-            <Pressable
-              accessibilityLabel={
-                typeof isSaved === "boolean" && isSaved ? "Remove bookmark" : "Save job"
-              }
-              accessibilityRole="button"
-              disabled={typeof isSaved !== "boolean" || isBookmarkBusy}
-              onPress={onToggleSaved}
-              style={({ pressed }) => [
-                styles.bookmarkButton,
-                (pressed || isBookmarkBusy) && styles.bookmarkButtonPressed,
-              ]}
-            >
-              <Ionicons color={bookmarkColor} name={bookmarkIcon} size={21} />
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityLabel="Mark alert as read"
+                accessibilityRole="button"
+                disabled={!canMarkRead}
+                onPress={() => void onMarkRead()}
+                style={({ pressed }) => [
+                  styles.bookmarkButton,
+                  showReadDone && styles.headerButtonActive,
+                  (!canMarkRead || pressed || isMarkReadBusy) && styles.bookmarkButtonPressed,
+                ]}
+              >
+                {isMarkReadBusy ? (
+                  <ActivityIndicator color={colors.primary} size="small" />
+                ) : (
+                  <Ionicons
+                    color={showReadDone ? colors.primary : canMarkRead ? colors.primary : colors.outline}
+                    name={showReadDone ? "checkmark-done" : "checkmark-done-outline"}
+                    size={20}
+                  />
+                )}
+              </Pressable>
+              <Pressable
+                accessibilityLabel={
+                  typeof isSaved === "boolean" && isSaved ? "Remove bookmark" : "Save job"
+                }
+                accessibilityRole="button"
+                disabled={typeof isSaved !== "boolean" || isBookmarkBusy}
+                onPress={() => void onToggleSaved()}
+                style={({ pressed }) => [
+                  styles.bookmarkButton,
+                  (typeof isSaved === "boolean" && isSaved) && styles.headerButtonActive,
+                  (pressed || isBookmarkBusy) && styles.bookmarkButtonPressed,
+                ]}
+              >
+                {isBookmarkBusy ? (
+                  <ActivityIndicator color={colors.primary} size="small" />
+                ) : (
+                  <Ionicons color={bookmarkColor} name={bookmarkIcon} size={21} />
+                )}
+              </Pressable>
+            </View>
           ),
         }}
       />
@@ -217,6 +277,20 @@ export default function JobDetailScreen() {
                     </>
                   ) : null}
                 </View>
+                {(showReadDone || saveStateLabel) ? (
+                  <View style={styles.feedbackRow}>
+                    {showReadDone ? (
+                      <View style={styles.feedbackChip}>
+                        <Text style={styles.feedbackChipLabel}>Marked read</Text>
+                      </View>
+                    ) : null}
+                    {saveStateLabel ? (
+                      <View style={styles.feedbackChip}>
+                        <Text style={styles.feedbackChipLabel}>{saveStateLabel}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
               </Card>
 
               {alert ? <MatchReasonCard reasons={alert.matchReasons} /> : null}
@@ -224,11 +298,23 @@ export default function JobDetailScreen() {
               <View style={styles.bentoGrid}>
                 <Card style={styles.bentoCard}>
                   <Text style={styles.bentoTitle}>Role Overview</Text>
-                  <Text style={styles.bentoBody}>{jobWithCompany.description}</Text>
+                  <View style={styles.bentoBodyBlock}>
+                    {splitParagraphs(jobWithCompany.description).map((paragraph, index) => (
+                      <Text key={`description-${index}`} style={styles.bentoBody}>
+                        {paragraph}
+                      </Text>
+                    ))}
+                  </View>
                 </Card>
                 <Card style={styles.bentoCard}>
                   <Text style={styles.bentoTitle}>Requirements</Text>
-                  <Text style={styles.bentoBody}>{jobWithCompany.requirements}</Text>
+                  <View style={styles.bentoBodyBlock}>
+                    {splitParagraphs(jobWithCompany.requirements).map((paragraph, index) => (
+                      <Text key={`requirements-${index}`} style={styles.bentoBody}>
+                        {paragraph}
+                      </Text>
+                    ))}
+                  </View>
                 </Card>
               </View>
             </>
@@ -383,6 +469,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
+  bentoBodyBlock: {
+    gap: 10,
+  },
   bottomBar: {
     backgroundColor: "rgba(252,249,248,0.98)",
     borderTopColor: "rgba(28,27,27,0.12)",
@@ -396,6 +485,8 @@ const styles = StyleSheet.create({
   },
   bookmarkButton: {
     alignItems: "center",
+    borderColor: "rgba(28,27,27,0.15)",
+    borderWidth: 1,
     borderRadius: radius.full,
     height: 34,
     justifyContent: "center",
@@ -403,5 +494,34 @@ const styles = StyleSheet.create({
   },
   bookmarkButtonPressed: {
     opacity: 0.65,
+  },
+  headerActions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 4,
+  },
+  headerButtonActive: {
+    backgroundColor: "rgba(210,64,49,0.08)",
+    borderColor: "rgba(210,64,49,0.35)",
+  },
+  feedbackRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  feedbackChip: {
+    backgroundColor: "rgba(210,64,49,0.12)",
+    borderColor: "rgba(210,64,49,0.25)",
+    borderRadius: radius.full,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  feedbackChipLabel: {
+    color: colors.primary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
   },
 });
