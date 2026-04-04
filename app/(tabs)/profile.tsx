@@ -451,11 +451,18 @@ export default function ProfileScreen() {
             ) : (
               <View style={styles.savedList}>
                 {savedJobs.map((item) => (
-                  <Card key={item._id} style={styles.savedItem}>
-                    <Text style={styles.savedTitle}>{item.job.title}</Text>
-                    <Text style={styles.savedMeta}>{item.company?.name ?? "Unknown Company"}</Text>
-                    <Text style={styles.savedMeta}>{item.job.location}</Text>
-                  </Card>
+                  <Pressable
+                    accessibilityRole="button"
+                    key={item._id}
+                    onPress={() => router.push(`/job/${item.job._id}`)}
+                    style={({ pressed }) => [styles.savedItemPressable, pressed && styles.pressed]}
+                  >
+                    <Card style={styles.savedItem}>
+                      <Text style={styles.savedTitle}>{item.job.title}</Text>
+                      <Text style={styles.savedMeta}>{item.company?.name ?? "Unknown Company"}</Text>
+                      <Text style={styles.savedMeta}>{item.job.location}</Text>
+                    </Card>
+                  </Pressable>
                 ))}
               </View>
             )}
@@ -727,6 +734,9 @@ const styles = StyleSheet.create({
   savedItem: {
     gap: 4,
     padding: 14,
+  },
+  savedItemPressable: {
+    borderRadius: radius.lg,
   },
   savedTitle: {
     color: colors.onSurface,
