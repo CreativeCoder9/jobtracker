@@ -200,8 +200,10 @@ export default function JobDetailScreen() {
           contentContainerStyle={[
             styles.content,
             {
-              paddingBottom: Math.max(insets.bottom, 16) + 94,
-              paddingLeft: isDesktop ? 252 : 20
+              paddingBottom: isDesktop ? 32 : Math.max(insets.bottom, 16) + 94,
+              paddingLeft: isDesktop ? 252 : 20,
+              paddingTop: isDesktop ? 32 : 14,
+              gap: isDesktop ? 16 : 12,
             },
           ]}
           showsVerticalScrollIndicator={false}
@@ -300,6 +302,67 @@ export default function JobDetailScreen() {
                 ) : null}
               </Card>
 
+              {isDesktop ? (
+                <View style={styles.desktopActions}>
+                  <Pressable
+                    accessibilityLabel="Mark alert as read"
+                    accessibilityRole="button"
+                    disabled={!canMarkRead}
+                    onPress={() => void onMarkRead()}
+                    style={({ pressed }) => [
+                      styles.desktopActionButton,
+                      showReadDone && styles.headerButtonActive,
+                      (!canMarkRead || pressed || isMarkReadBusy) && styles.bookmarkButtonPressed,
+                    ]}
+                  >
+                    {isMarkReadBusy ? (
+                      <ActivityIndicator color={colors.primary} size="small" />
+                    ) : (
+                      <Ionicons
+                        color={showReadDone ? colors.primary : canMarkRead ? colors.primary : colors.outline}
+                        name={showReadDone ? "checkmark-done" : "checkmark-done-outline"}
+                        size={18}
+                      />
+                    )}
+                    <Text style={[styles.desktopActionLabel, showReadDone && { color: colors.primary }]}>
+                      {showReadDone ? "Read" : "Mark Read"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityLabel={typeof isSaved === "boolean" && isSaved ? "Remove bookmark" : "Save job"}
+                    accessibilityRole="button"
+                    disabled={typeof isSaved !== "boolean" || isBookmarkBusy}
+                    onPress={() => void onToggleSaved()}
+                    style={({ pressed }) => [
+                      styles.desktopActionButton,
+                      (typeof isSaved === "boolean" && isSaved) && styles.headerButtonActive,
+                      (pressed || isBookmarkBusy) && styles.bookmarkButtonPressed,
+                    ]}
+                  >
+                    {isBookmarkBusy ? (
+                      <ActivityIndicator color={colors.primary} size="small" />
+                    ) : (
+                      <Ionicons color={bookmarkColor} name={bookmarkIcon} size={18} />
+                    )}
+                    <Text style={[styles.desktopActionLabel, (typeof isSaved === "boolean" && isSaved) && { color: colors.primary }]}>
+                      {typeof isSaved === "boolean" && isSaved ? "Saved" : "Save"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={!jobWithCompany?.applicationUrl}
+                    onPress={() => void onApply()}
+                    style={({ pressed }) => [
+                      styles.desktopApplyButton,
+                      pressed && styles.bookmarkButtonPressed,
+                      !jobWithCompany?.applicationUrl && { opacity: 0.5 },
+                    ]}
+                  >
+                    <Text style={styles.desktopApplyLabel}>Apply Now</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+
               {alert ? <MatchReasonCard reasons={alert.matchReasons} /> : null}
 
               <View style={styles.bentoGrid}>
@@ -329,13 +392,15 @@ export default function JobDetailScreen() {
         </ScrollView>
       </GridSurface>
 
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <Button
-          disabled={!jobWithCompany?.applicationUrl}
-          label="Apply Now"
-          onPress={() => void onApply()}
-        />
-      </View>
+      {!isDesktop && (
+        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <Button
+            disabled={!jobWithCompany?.applicationUrl}
+            label="Apply Now"
+            onPress={() => void onApply()}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -347,7 +412,7 @@ const styles = StyleSheet.create({
   },
   content: {
     alignSelf: "center",
-    maxWidth: 800,
+    maxWidth: 1024,
     width: "100%",
     gap: 12,
     paddingHorizontal: 20,
@@ -532,6 +597,43 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyBold,
     fontSize: 11,
     letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  desktopActions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10,
+  },
+  desktopActionButton: {
+    alignItems: "center",
+    borderColor: "rgba(28,27,27,0.15)",
+    borderRadius: radius.full,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  desktopActionLabel: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+  },
+  desktopApplyButton: {
+    alignItems: "center",
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+    marginLeft: "auto",
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+  },
+  desktopApplyLabel: {
+    color: colors.surfaceContainerLowest,
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    letterSpacing: 0.8,
     textTransform: "uppercase",
   },
 });
