@@ -7,6 +7,26 @@ This repo commonly uses separate Convex deployments:
 - Dev deployment (active during local development)
 - Prod deployment (`--prod`)
 
+## Dokploy / Nixpacks Notes
+
+When deploying this repo with Dokploy + Nixpacks:
+
+- Use Node `>=22.13.0` and npm `>=10.8.2`.
+- The repo includes:
+  - `.nvmrc` pinned to `22.13.0`
+  - `package.json` `engines` and `packageManager`
+  - `nixpacks.toml` with explicit Node 22 setup and build phases
+
+If you see `EBADENGINE` warnings in build logs, your builder is using an older Node version.
+
+If you see `npm ci` failure like:
+
+- `Missing: utf-8-validate@5.0.10 from lock file`
+
+then regenerate the lock file with npm 10 and commit it:
+
+- `npx -y npm@10.8.2 install --package-lock-only`
+
 ## Verify Active Deployment
 
 1. Check env files:
@@ -23,6 +43,12 @@ Required environment variables for Convex functions:
 - `RESEND_API_KEY`
 - `RESEND_FROM_EMAIL` (for example `alerts@yourdomain.com`)
 - `APP_BASE_URL` (used to build job links in emails; for example your web app base URL)
+
+Important for Dokploy security:
+
+- Do not bake secrets via Dockerfile `ARG` / `ENV` during image build.
+- Configure secrets as runtime environment variables in Dokploy/Convex settings.
+- Keep `EXPO_PUBLIC_*` limited to non-secret client config only.
 
 ## Deploy Backend Changes
 
