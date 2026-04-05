@@ -80,6 +80,6 @@ JobTracker is a mobile-first app where users:
 
 ### Job Detail Content Formatting
 
-- Role overview text in `app/job/[id].tsx` is normalized before rendering.
-- The formatter removes bullet/numbered list markers from scraped descriptions and renders clean paragraph blocks with visual spacing.
-- When scraped content arrives as a single dense block, it is split into short sentence groups to improve readability without using list UI.
+- Role overview and requirements text in `app/job/[id].tsx` are normalized before rendering.
+- The formatter removes bullet/numbered list markers from scraped descriptions/requirements and renders clean paragraph blocks with visual spacing.
+- When scraped content arrives as a single dense block, it is segmented by full stops into sentence-level blocks, with abbreviation normalization (for example `e. g.` -> `e.g.`) to avoid bad breaks.

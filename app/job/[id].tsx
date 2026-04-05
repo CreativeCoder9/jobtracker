@@ -43,41 +43,51 @@ function splitParagraphs(content: string): string[] {
 
 function normalizeParagraph(paragraph: string): string {
   return paragraph
-    .replace(/^[\s\-*•●◦▪]+/, "")
+    .replace(/^[\s\-*\u2022\u25cf\u25e6\u25aa]+/, "")
     .replace(/^\s*\d+[\).:-]\s*/, "")
+    .replace(/\b([A-Za-z])\.\s+([A-Za-z])\./g, "$1.$2.")
     .replace(/\s+/g, " ")
     .trim();
 }
-
-function segmentParagraphs(content: string): string[] {
-  const rawParagraphs = splitParagraphs(content)
-    .map(normalizeParagraph)
-    .filter(Boolean);
-
-  if (rawParagraphs.length > 1) {
-    return rawParagraphs;
+function splitByFullStop(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] !== ".") {
+      continue;
+    }
+    let nextIndex = index + 1;
+    while (nextIndex < text.length && /\s/.test(text[nextIndex]!)) {
+      nextIndex += 1;
+    }
+    const nextChar = text[nextIndex];
+    const isBoundary = !nextChar || /[A-Z0-9("']/.test(nextChar);
+    if (!isBoundary) {
+      continue;
+    }
+    const segment = text.slice(start, index + 1).trim();
+    if (segment) {
+      parts.push(segment);
+    }
+    start = index + 1;
   }
-
-  const single = rawParagraphs[0];
-  if (!single) {
+  const tail = text.slice(start).trim();
+  if (tail) {
+    parts.push(tail);
+  }
+  return parts.length > 0 ? parts : [text.trim()].filter(Boolean);
+}
+function segmentParagraphs(content: string): string[] {
+  const rawParagraphs = splitParagraphs(content).map(normalizeParagraph).filter(Boolean);
+  if (rawParagraphs.length === 0) {
     return [];
   }
-
-  const sentences = (single.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [])
-    .map((sentence) => sentence.trim())
-    .filter(Boolean);
-
-  if (sentences.length < 4) {
-    return [single];
-  }
-
   const segmented: string[] = [];
-  for (let index = 0; index < sentences.length; index += 2) {
-    segmented.push(sentences.slice(index, index + 2).join(" "));
+  for (const paragraph of rawParagraphs) {
+    segmented.push(...splitByFullStop(paragraph));
   }
   return segmented;
 }
-
 export default function JobDetailScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -314,11 +324,11 @@ export default function JobDetailScreen() {
 
                 <View style={styles.metaRow}>
                   <Text style={styles.metaText}>{jobWithCompany.location}</Text>
-                  <Text style={styles.metaDivider}>•</Text>
+                  <Text style={styles.metaDivider}>â€¢</Text>
                   <Text style={styles.metaText}>{jobWithCompany.employmentType}</Text>
                   {jobWithCompany.salaryRange ? (
                     <>
-                      <Text style={styles.metaDivider}>•</Text>
+                      <Text style={styles.metaDivider}>â€¢</Text>
                       <Text style={styles.metaText}>{jobWithCompany.salaryRange}</Text>
                     </>
                   ) : null}
@@ -416,7 +426,7 @@ export default function JobDetailScreen() {
                 <Card style={styles.bentoCard}>
                   <Text style={styles.bentoTitle}>Requirements</Text>
                   <View style={styles.bentoBodyBlock}>
-                    {splitParagraphs(jobWithCompany.requirements).map((paragraph, index) => (
+                    {segmentParagraphs(jobWithCompany.requirements).map((paragraph, index) => (
                       <Text key={`requirements-${index}`} style={styles.bentoBody}>
                         {paragraph}
                       </Text>
@@ -674,3 +684,4 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
 });
+
