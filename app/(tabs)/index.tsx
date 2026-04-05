@@ -1,9 +1,11 @@
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
+import { useAuth } from "@clerk/clerk-expo";
 import { router } from "expo-router";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import {
   FlatList,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -27,17 +29,74 @@ function SectionTitle({ title }: { title: string }) {
 }
 
 const DESKTOP_BREAKPOINT = 768;
+const MIN_TRACKED_COMPANIES_FOR_DASHBOARD = 3;
+const DASHBOARD_ONBOARDING_SKIP_SESSION_KEY_PREFIX = "dashboardOnboardingSkip";
 
 export default function DashboardScreen() {
-  const { user } = useCurrentUser();
+  const { sessionId } = useAuth();
+  const { user, isLoading } = useCurrentUser();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDesktop = width >= DESKTOP_BREAKPOINT;
+  const [hasSkippedOnboardingForSession, setHasSkippedOnboardingForSession] = useState(false);
 
-  const unreadAlerts = useQuery(api.jobAlerts.listMyUnreadAlerts) ?? [];
-  const allAlerts = useQuery(api.jobAlerts.listMyAlerts) ?? [];
-  const trackedCompanies = useQuery(api.trackedCompanies.listTrackedByMe) ?? [];
-  const alertCounts = useQuery(api.jobAlerts.getAlertCounts) ?? { total: 0, unread: 0 };
+  const onboardingSkipSessionKey = useMemo(() => {
+    if (!sessionId) {
+      return null;
+    }
+    return `${DASHBOARD_ONBOARDING_SKIP_SESSION_KEY_PREFIX}:${sessionId}`;
+  }, [sessionId]);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") {
+      setHasSkippedOnboardingForSession(false);
+      return;
+    }
+
+    if (!onboardingSkipSessionKey) {
+      setHasSkippedOnboardingForSession(false);
+      return;
+    }
+
+    try {
+      setHasSkippedOnboardingForSession(
+        window.sessionStorage.getItem(onboardingSkipSessionKey) === "1",
+      );
+    } catch {
+      setHasSkippedOnboardingForSession(false);
+    }
+  }, [onboardingSkipSessionKey]);
+
+  const unreadAlertsQuery = useQuery(api.jobAlerts.listMyUnreadAlerts);
+  const unreadAlerts = useMemo(() => unreadAlertsQuery ?? [], [unreadAlertsQuery]);
+  const allAlertsQuery = useQuery(api.jobAlerts.listMyAlerts);
+  const allAlerts = useMemo(() => allAlertsQuery ?? [], [allAlertsQuery]);
+  const trackedCompaniesQuery = useQuery(api.trackedCompanies.listTrackedByMe);
+  const trackedCompanies = useMemo(() => trackedCompaniesQuery ?? [], [trackedCompaniesQuery]);
+  const alertCountsQuery = useQuery(api.jobAlerts.getAlertCounts);
+  const alertCounts = useMemo(
+    () => alertCountsQuery ?? { total: 0, unread: 0 },
+    [alertCountsQuery],
+  );
+
+  const hasUpdatedProfile = Boolean(
+    user?.targetRoleKey?.trim() ||
+      user?.targetJobTitle?.trim() ||
+      user?.positionLevel ||
+      (user?.skills?.length ?? 0) > 0 ||
+      user?.degree?.trim() ||
+      user?.locationCity?.trim() ||
+      user?.locationCountry?.trim(),
+  );
+
+  const hasMetAllOnboardingConditions =
+    !isLoading &&
+    trackedCompaniesQuery !== undefined &&
+    hasUpdatedProfile &&
+    trackedCompanies.length >= MIN_TRACKED_COMPANIES_FOR_DASHBOARD;
+
+  const shouldShowOnboardingWidget =
+    !hasSkippedOnboardingForSession && !hasMetAllOnboardingConditions;
 
   const marketEdgePercent = useMemo(() => {
     if (trackedCompanies.length === 0) {
@@ -75,6 +134,77 @@ export default function DashboardScreen() {
           ]}
           showsVerticalScrollIndicator={false}
         >
+          {shouldShowOnboardingWidget ? (
+            <View style={styles.onboardingCard}>
+              <Text style={styles.kicker}>Welcome Setup</Text>
+              <Text style={styles.heroTitle}>Complete onboarding to unlock your dashboard.</Text>
+              <Text style={styles.heroBody}>
+                Finish your profile and track at least {MIN_TRACKED_COMPANIES_FOR_DASHBOARD} companies
+                to start seeing alerts, insights, and your full dream board.
+              </Text>
+
+              <View style={styles.onboardingChecklist}>
+                <View style={styles.onboardingStep}>
+                  <Text style={styles.onboardingStepTitle}>1. Update your profile</Text>
+                  <Text style={styles.onboardingStepBody}>
+                    Set your target role, skills, and preferences from Profile.
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.navigate("/(tabs)/profile")}
+                    style={({ pressed }) => [
+                      styles.onboardingAction,
+                      pressed && styles.discoverLinkPressed,
+                    ]}
+                  >
+                    <Text style={styles.onboardingActionLabel}>Go to Profile</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.onboardingStep}>
+                  <Text style={styles.onboardingStepTitle}>2. Track 3 companies</Text>
+                  <Text style={styles.onboardingStepBody}>
+                    Progress: {trackedCompanies.length}/{MIN_TRACKED_COMPANIES_FOR_DASHBOARD}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.navigate("/(tabs)/discover")}
+                    style={({ pressed }) => [
+                      styles.onboardingAction,
+                      pressed && styles.discoverLinkPressed,
+                    ]}
+                  >
+                    <Text style={styles.onboardingActionLabel}>Discover Companies</Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setHasSkippedOnboardingForSession(true);
+                  if (
+                    Platform.OS === "web" &&
+                    typeof window !== "undefined" &&
+                    onboardingSkipSessionKey
+                  ) {
+                    try {
+                      window.sessionStorage.setItem(onboardingSkipSessionKey, "1");
+                    } catch {
+                      // noop
+                    }
+                  }
+                }}
+                style={({ pressed }) => [
+                  styles.onboardingSkipAction,
+                  pressed && styles.discoverLinkPressed,
+                ]}
+              >
+                <Text style={styles.onboardingSkipActionLabel}>Skip onboarding</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
           <View style={styles.hero}>
             <Text style={styles.kicker}>Dashboard Status</Text>
             <Text style={styles.heroTitle}>Welcome back, {welcomeName}.</Text>
@@ -165,6 +295,8 @@ export default function DashboardScreen() {
           >
             <Text style={styles.discoverLinkLabel}>Discover More Companies</Text>
           </Pressable>
+            </>
+          )}
         </ScrollView>
       </GridSurface>
     </View>
@@ -189,6 +321,67 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     padding: 18,
+  },
+  onboardingCard: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.1)",
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 14,
+    padding: 18,
+  },
+  onboardingChecklist: {
+    gap: 12,
+    marginTop: 4,
+  },
+  onboardingStep: {
+    backgroundColor: colors.surface,
+    borderColor: "rgba(28,27,27,0.1)",
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 10,
+    padding: 14,
+  },
+  onboardingStepTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+    letterSpacing: 0.3,
+    textTransform: "uppercase",
+  },
+  onboardingStepBody: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  onboardingAction: {
+    alignSelf: "flex-start",
+    borderColor: "rgba(28,27,27,0.14)",
+    borderRadius: 9999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  onboardingActionLabel: {
+    color: colors.secondary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  onboardingSkipAction: {
+    alignSelf: "flex-start",
+    marginTop: 4,
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+  },
+  onboardingSkipActionLabel: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.7,
+    textTransform: "uppercase",
   },
   kicker: {
     color: colors.secondary,

@@ -79,6 +79,20 @@ JobTracker is a mobile-first app where users:
   - `Active Leads`: explains it is the unread alert workload.
 - `Market Edge`: explains it is tracked-company coverage for relevant opportunities.
 
+### Dashboard Onboarding Gate
+
+- The dashboard (`app/(tabs)/index.tsx`) now keeps the onboarding-only widget visible until both requirements are completed:
+  - Profile is updated (role/preferences signal fields are present).
+  - Tracked companies count reaches at least `3`.
+- In this gated state, alert cards, tracked companies strip, insights, and the regular dashboard hero are hidden.
+- The onboarding widget provides direct actions to:
+  - open Profile and complete role/preferences setup.
+  - open Discover and track companies until progress reaches `3/3`.
+- The widget includes `Skip onboarding`, which hides onboarding for the current session.
+  - On web, this is persisted in `sessionStorage` and keyed by the active Clerk auth session id.
+  - A browser refresh keeps skip behavior for that same signed-in session.
+  - After sign-out/sign-in (new auth session), onboarding is shown again unless completion requirements are met.
+
 ### Custom Target Role Flow
 
 1. User types at least 3 characters in Profile role search (`app/(tabs)/profile.tsx`).
