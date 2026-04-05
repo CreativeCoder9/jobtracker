@@ -152,3 +152,26 @@ Fix:
 - In `app/(auth)/sign-in.tsx` and `app/(auth)/sign-up.tsx`, gate desktop presentation with `isDesktop`.
 - Keep mobile base styles unchanged; apply desktop changes through conditional style arrays only.
 - Keep auth footer links (`New here?` / `Already have an account?`) inside the desktop form column so they center under the form card instead of the full page width.
+
+## 12) Job Fanout Pagination and Skill Regex Safety
+
+Symptom:
+
+- `jobs.fanoutAlerts` slows down as follower count grows, and some users can be skipped/revisited when tracked rows change during fanout.
+- Relevance computation can throw for short skills containing regex metacharacters (for example `C++`).
+
+Cause:
+
+- Offset/skip pagination re-scans from the beginning for every batch and is sensitive to list churn.
+- Short-skill matching previously built a `RegExp` directly from user skill text.
+
+Fix:
+
+- In `convex/jobs.ts`, paginate tracked followers with Convex cursors (`paginate({ cursor, numItems })`) and schedule the next batch with `continueCursor`.
+- Escape regex literals and only use word-boundary regex for short alphanumeric skills; use substring matching for short non-alphanumeric skills like `C++`.
+
+Verification:
+
+1. `npx vitest run convex/jobs.test.ts`
+2. Confirm `fanout paginates followers across multiple cursor batches` passes.
+3. Confirm `short skill with regex metacharacters is handled safely` passes.

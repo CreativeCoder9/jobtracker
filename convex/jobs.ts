@@ -21,13 +21,32 @@ type RelevanceScore = {
 
 type PositionLevel = "intern" | "junior" | "mid" | "senior";
 
+const STOP_WORDS = new Set([
+  "a", "an", "the", "and", "or", "of", "in", "on", "at", "to", "for", "with", "is", "are", "as",
+]);
+
 function tokenize(value: string): string[] {
   return value
     .toLowerCase()
     .split(/[^a-z0-9]+/g)
     .map((token) => token.trim())
-    .filter((token) => token.length > 0);
+    .filter((token) => token.length > 1 && !STOP_WORDS.has(token));
 }
+
+const LEVEL_PREFIXES = new Set([
+  "intern", "junior", "mid", "senior", "staff", "lead", "principal", "associate", "entry", "sr", "jr",
+]);
+
+const ROLE_FAMILIES: Record<string, string[]> = {
+  software_engineer: ["frontend_engineer", "backend_engineer", "fullstack_engineer", "mobile_engineer"],
+  frontend_engineer: ["software_engineer", "fullstack_engineer"],
+  backend_engineer: ["software_engineer", "fullstack_engineer"],
+  fullstack_engineer: ["software_engineer", "frontend_engineer", "backend_engineer"],
+  mobile_engineer: ["software_engineer"],
+  data_scientist: ["machine_learning_engineer", "data_engineer"],
+  machine_learning_engineer: ["data_scientist", "data_engineer"],
+  data_engineer: ["data_scientist", "machine_learning_engineer"],
+};
 
 function calculateTitleScore(
   jobTitle: string,
@@ -40,14 +59,26 @@ function calculateTitleScore(
     if (matchedJobRoleKey === resolvedTargetRoleKey) {
       return 40;
     }
+    // Related role family gets partial credit
+    if (
+      matchedJobRoleKey &&
+      ROLE_FAMILIES[resolvedTargetRoleKey]?.includes(matchedJobRoleKey)
+    ) {
+      return 20;
+    }
   }
 
   if (!targetJobTitle) {
     return 0;
   }
 
-  const jobTokens = new Set(tokenize(jobTitle));
-  const userTokens = new Set(tokenize(targetJobTitle));
+  // Strip seniority prefixes so "Staff Backend Engineer" vs "Backend Engineer" isn't penalised
+  const jobTokens = new Set(
+    tokenize(jobTitle).filter((t) => !LEVEL_PREFIXES.has(t)),
+  );
+  const userTokens = new Set(
+    tokenize(targetJobTitle).filter((t) => !LEVEL_PREFIXES.has(t)),
+  );
   if (jobTokens.size === 0 || userTokens.size === 0) {
     return 0;
   }
@@ -72,58 +103,86 @@ function calculateSkillsScore(
     return { score: 0, topSkill: null };
   }
 
-  const normalizedCorpus = textCorpus.toLowerCase();
+  // Normalize hyphens/dots so "react-native" matches "React Native"
+  const normalizedCorpus = textCorpus.toLowerCase().replace(/[-_.]/g, " ");
+
+  // Deduplicate skills to avoid inflating the ratio
+  const uniqueSkills = [
+    ...new Set(
+      skills
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 0),
+    ),
+  ];
+  if (uniqueSkills.length === 0) {
+    return { score: 0, topSkill: null };
+  }
+
   let matchedCount = 0;
   let topSkill: string | null = null;
 
-  for (const skill of skills) {
-    const normalizedSkill = skill.trim().toLowerCase();
-    if (!normalizedSkill) {
-      continue;
-    }
-    if (normalizedCorpus.includes(normalizedSkill)) {
+  for (const normalizedSkill of uniqueSkills) {
+    const isShortAlphanumericSkill =
+      normalizedSkill.length <= 3 && /^[a-z0-9]+$/.test(normalizedSkill);
+    // Use word-boundary regex for short skills (<=3 chars) to avoid
+    // false positives like "Go" matching "Google"
+    const matched =
+      isShortAlphanumericSkill
+        ? new RegExp(`\\b${escapeRegExp(normalizedSkill)}\\b`).test(normalizedCorpus)
+        : normalizedCorpus.includes(normalizedSkill);
+    if (matched) {
       matchedCount += 1;
       if (!topSkill) {
-        topSkill = skill;
+        topSkill =
+          skills.find((s) => s.trim().toLowerCase() === normalizedSkill) ??
+          normalizedSkill;
       }
     }
   }
 
-  const ratio = Math.min(matchedCount / Math.max(skills.length, 1), 1);
+  const ratio = Math.min(matchedCount / uniqueSkills.length, 1);
   return { score: Math.round(ratio * 40), topSkill };
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const LEVEL_PATTERNS: Array<{ level: PositionLevel; patterns: RegExp[] }> = [
+  {
+    level: "intern",
+    patterns: [/\bintern\b/, /\binternship\b/, /\btrainee\b/, /\bco.?op\b/],
+  },
+  {
+    level: "junior",
+    patterns: [/\bjunior\b/, /\bentry.level\b/, /\bjr\b/],
+  },
+  {
+    level: "senior",
+    patterns: [/\bsenior\b/, /\bstaff\b/, /\bprincipal\b/, /\blead\b/, /\bsr\b/],
+  },
+  {
+    level: "mid",
+    patterns: [/\bmid\b/, /\bmid.level\b/, /\bmiddle\b/],
+  },
+];
+
 function inferPositionLevelFromText(text: string): PositionLevel | null {
   const normalized = text.toLowerCase();
-
-  if (
-    normalized.includes("intern") ||
-    normalized.includes("internship") ||
-    normalized.includes("trainee")
-  ) {
-    return "intern";
+  for (const { level, patterns } of LEVEL_PATTERNS) {
+    if (patterns.some((p) => p.test(normalized))) {
+      return level;
+    }
   }
-  if (
-    normalized.includes("junior") ||
-    normalized.includes("entry level") ||
-    normalized.includes("associate")
-  ) {
-    return "junior";
-  }
-  if (
-    normalized.includes("senior") ||
-    normalized.includes("staff") ||
-    normalized.includes("principal") ||
-    normalized.includes("lead")
-  ) {
-    return "senior";
-  }
-  if (normalized.includes("mid") || normalized.includes("mid level")) {
-    return "mid";
-  }
-
   return null;
 }
+
+const POSITION_ADJACENCY: Record<PositionLevel, PositionLevel[]> = {
+  intern: ["junior"],
+  junior: ["intern", "mid"],
+  mid: ["junior", "senior"],
+  senior: ["mid"],
+};
 
 function calculatePositionLevelScore(
   job: Pick<Doc<"jobs">, "title" | "description" | "requirements">,
@@ -133,14 +192,52 @@ function calculatePositionLevelScore(
     return 0;
   }
 
-  const detectedLevel = inferPositionLevelFromText(
-    `${job.title} ${job.description} ${job.requirements}`,
-  );
+  // Prioritise title — if title has a clear level, use it
+  const detectedLevel =
+    inferPositionLevelFromText(job.title) ??
+    inferPositionLevelFromText(`${job.description} ${job.requirements}`);
   if (!detectedLevel) {
     return 0;
   }
 
-  return detectedLevel === positionLevel ? 10 : 0;
+  if (detectedLevel === positionLevel) {
+    return 10;
+  }
+  // Partial credit for adjacent levels (e.g. mid user → senior job)
+  if (POSITION_ADJACENCY[positionLevel]?.includes(detectedLevel)) {
+    return 5;
+  }
+  return 0;
+}
+
+const CITY_ALIASES: Record<string, string[]> = {
+  bangalore: ["bengaluru"],
+  bengaluru: ["bangalore"],
+  sf: ["san francisco"],
+  "san francisco": ["sf"],
+  nyc: ["new york", "new york city"],
+  "new york": ["nyc", "new york city"],
+  la: ["los angeles"],
+  "los angeles": ["la"],
+  dc: ["washington", "washington dc"],
+  washington: ["dc", "washington dc"],
+  mumbai: ["bombay"],
+  bombay: ["mumbai"],
+  chennai: ["madras"],
+  madras: ["chennai"],
+};
+
+function cityMatches(jobLocation: string, city: string): boolean {
+  const normalizedJob = jobLocation.toLowerCase();
+  const normalizedCity = city.toLowerCase().trim();
+  if (!normalizedCity) {
+    return false;
+  }
+  if (normalizedJob.includes(normalizedCity)) {
+    return true;
+  }
+  const aliases = CITY_ALIASES[normalizedCity];
+  return aliases ? aliases.some((a) => normalizedJob.includes(a)) : false;
 }
 
 function calculateLocationScore(
@@ -149,23 +246,37 @@ function calculateLocationScore(
   locationCity?: string,
   locationCountry?: string,
 ): number {
+  if (!locationPreference) {
+    return 0;
+  }
+
   const normalizedLocation = jobLocation.toLowerCase();
+  const isRemoteJob = normalizedLocation.includes("remote");
+  const isHybridJob = normalizedLocation.includes("hybrid");
+  const cityMatch =
+    locationCity ? cityMatches(jobLocation, locationCity) : false;
+  const countryMatch =
+    locationCountry
+      ? normalizedLocation.includes(locationCountry.toLowerCase().trim())
+      : false;
 
-  if (locationPreference === "remote" && normalizedLocation.includes("remote")) {
-    return 20;
+  if (locationPreference === "remote") {
+    if (isRemoteJob) return 20;
+    return 0;
   }
 
-  if (locationPreference === "hybrid" && normalizedLocation.includes("hybrid")) {
-    return 20;
+  if (locationPreference === "hybrid") {
+    if (isHybridJob) return 20;
+    // Hybrid user + job in their city (even if not labelled hybrid) → partial
+    if (cityMatch) return 15;
+    return 0;
   }
 
-  if (
-    locationPreference === "onsite" &&
-    ((locationCity && normalizedLocation.includes(locationCity.toLowerCase())) ||
-      (locationCountry &&
-        normalizedLocation.includes(locationCountry.toLowerCase())))
-  ) {
-    return 20;
+  if (locationPreference === "onsite") {
+    if (cityMatch || countryMatch) return 20;
+    // Onsite user + remote job → small credit (they can still apply)
+    if (isRemoteJob) return 5;
+    return 0;
   }
 
   return 0;
@@ -174,14 +285,16 @@ function calculateLocationScore(
 function normalizeEducationText(value: string): string {
   return value
     .toLowerCase()
-    .replace(/[.,/()\-]/g, " ")
+    .replace(/[.,/()\-''\u2018\u2019\u201C\u201D]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function toDegreeKeywords(degree: string): string[] {
   const normalized = normalizeEducationText(degree);
-  const keywords = new Set<string>(normalized.split(" ").filter((token) => token.length >= 2));
+  const keywords = new Set<string>(
+    normalized.split(" ").filter((token) => token.length >= 2),
+  );
 
   if (normalized.includes("computer science")) {
     keywords.add("computer science");
@@ -205,6 +318,21 @@ function toDegreeKeywords(degree: string): string[] {
     keywords.add("m tech");
     keywords.add("master");
   }
+  if (normalized.includes("bsc") || normalized.includes("b sc")) {
+    keywords.add("bsc");
+    keywords.add("b sc");
+    keywords.add("bachelor");
+  }
+  if (normalized.includes("msc") || normalized.includes("m sc")) {
+    keywords.add("msc");
+    keywords.add("m sc");
+    keywords.add("master");
+  }
+  if (normalized.includes("phd") || normalized.includes("doctorate")) {
+    keywords.add("phd");
+    keywords.add("doctorate");
+    keywords.add("doctoral");
+  }
   if (normalized.includes("bachelor")) {
     keywords.add("bachelor");
   }
@@ -215,8 +343,24 @@ function toDegreeKeywords(degree: string): string[] {
     keywords.add("mba");
   }
 
+  // Generic fallback — any degree text implies the user has a degree
+  keywords.add("degree");
+  keywords.add("graduate");
+
   return Array.from(keywords);
 }
+
+const SPECIFIC_DEGREE_KEYWORDS = new Set([
+  "computer science",
+  "software engineering",
+  "information technology",
+]);
+const GENERIC_DEGREE_KEYWORDS = new Set([
+  "degree",
+  "graduate",
+  "bachelor",
+  "master",
+]);
 
 function calculateDegreeScore(
   job: Pick<Doc<"jobs">, "description" | "requirements">,
@@ -226,11 +370,14 @@ function calculateDegreeScore(
     return { score: 0, matchedKeyword: null };
   }
 
-  const jobText = normalizeEducationText(`${job.description} ${job.requirements}`);
+  const jobText = normalizeEducationText(
+    `${job.description} ${job.requirements}`,
+  );
   if (!jobText) {
     return { score: 0, matchedKeyword: null };
   }
 
+  // Exact full-degree match (highest confidence)
   const degreeText = normalizeEducationText(degree);
   if (degreeText && jobText.includes(degreeText)) {
     return { score: 10, matchedKeyword: degree.trim() };
@@ -252,15 +399,16 @@ function calculateDegreeScore(
     return { score: 0, matchedKeyword: null };
   }
 
-  if (
-    matchedKeyword.includes("computer science") ||
-    matchedKeyword.includes("software engineering") ||
-    matchedKeyword.includes("information technology")
-  ) {
+  // Specific field match — high relevance
+  if (SPECIFIC_DEGREE_KEYWORDS.has(matchedKeyword)) {
     return { score: 10, matchedKeyword };
   }
+  // Generic match like "degree" or "graduate" — low relevance
+  if (GENERIC_DEGREE_KEYWORDS.has(matchedKeyword)) {
+    return { score: 4, matchedKeyword };
+  }
 
-  return { score: 6, matchedKeyword };
+  return { score: 7, matchedKeyword };
 }
 
 export function calculateRelevance(
@@ -303,38 +451,45 @@ export function calculateRelevance(
     (user.targetRoleKey && getRoleLabelByKey(user.targetRoleKey)) ??
     user.targetJobTitle;
 
+  // Build specific title reason based on score tier
+  let titleReason: string | null = null;
+  if (titleScore >= 40 && preferredRoleLabel) {
+    titleReason = `Your target role '${preferredRoleLabel}' is a direct match for this position`;
+  } else if (titleScore >= 20 && preferredRoleLabel) {
+    titleReason = `This role is closely related to your target '${preferredRoleLabel}'`;
+  } else if (titleScore >= 10 && preferredRoleLabel) {
+    titleReason = `This role has some overlap with your target '${preferredRoleLabel}'`;
+  }
+
+  // Build specific position level reason
+  let positionReason: string | null = null;
+  if (positionLevelScore === 10 && user.positionLevel) {
+    positionReason = `This role matches your ${user.positionLevel} level preference`;
+  } else if (positionLevelScore === 5 && user.positionLevel) {
+    positionReason = `This role is close to your ${user.positionLevel} level`;
+  }
+
+  // Build specific location reason
+  let locationReason: string | null = null;
+  if (locationScore >= 20 && user.locationPreference) {
+    locationReason = `This role matches your ${user.locationPreference} preference`;
+  } else if (locationScore >= 15 && user.locationPreference) {
+    locationReason = `This role is in your preferred city`;
+  } else if (locationScore >= 5 && user.locationPreference) {
+    locationReason = `This remote role is open to your location`;
+  }
+
   const reasonCandidates = [
-    {
-      points: titleScore,
-      reason:
-        titleScore >= 20 && preferredRoleLabel
-          ? `Your target role '${preferredRoleLabel}' aligns with this position`
-          : null,
-      priority: 0,
-    },
-    {
-      points: positionLevelScore,
-      reason:
-        positionLevelScore > 0 && user.positionLevel
-          ? `This role matches your ${user.positionLevel} level preference`
-          : null,
-      priority: 1,
-    },
+    { points: titleScore, reason: titleReason, priority: 0 },
+    { points: positionLevelScore, reason: positionReason, priority: 1 },
     {
       points: skills.score,
       reason: skills.topSkill
         ? `Your skill in ${skills.topSkill} is directly mentioned in this role`
-          : null,
+        : null,
       priority: 2,
     },
-    {
-      points: locationScore,
-      reason:
-        locationScore === 20 && user.locationPreference
-          ? `This role matches your ${user.locationPreference} preference`
-          : null,
-      priority: 3,
-    },
+    { points: locationScore, reason: locationReason, priority: 3 },
     {
       points: degree.score,
       reason:
@@ -466,7 +621,7 @@ export const createJob = internalMutation({
     await ctx.scheduler.runAfter(0, internal.jobs.fanoutAlerts, {
       companyId: args.companyId,
       jobId,
-      offset: 0,
+      cursor: null,
     });
 
     return jobId;
@@ -477,7 +632,7 @@ export const fanoutAlerts = internalMutation({
   args: {
     companyId: v.id("companies"),
     jobId: v.id("jobs"),
-    offset: v.optional(v.number()),
+    cursor: v.optional(v.union(v.string(), v.null())),
   },
   handler: async (ctx, args) => {
     const job = await ctx.db.get(args.jobId);
@@ -490,26 +645,17 @@ export const fanoutAlerts = internalMutation({
       return { processed: 0, scheduledNextBatch: false };
     }
 
-    const offset = args.offset ?? 0;
     const batchSize = 50;
-    let skipped = 0;
     let processed = 0;
-    let hasMore = false;
-    const trackers: Doc<"trackedCompanies">[] = [];
-
-    for await (const tracked of ctx.db
+    const page = await ctx.db
       .query("trackedCompanies")
-      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))) {
-      if (skipped < offset) {
-        skipped += 1;
-        continue;
-      }
-      if (trackers.length >= batchSize) {
-        hasMore = true;
-        break;
-      }
-      trackers.push(tracked);
-    }
+      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
+      .paginate({
+        cursor: args.cursor ?? null,
+        numItems: batchSize,
+      });
+
+    const trackers: Doc<"trackedCompanies">[] = page.page;
 
     for (const tracked of trackers) {
       const user = await ctx.db.get(tracked.userId);
@@ -555,17 +701,17 @@ export const fanoutAlerts = internalMutation({
       processed += 1;
     }
 
-    if (hasMore) {
+    if (!page.isDone) {
       await ctx.scheduler.runAfter(0, internal.jobs.fanoutAlerts, {
         companyId: args.companyId,
         jobId: args.jobId,
-        offset: offset + batchSize,
+        cursor: page.continueCursor,
       });
     }
 
     return {
       processed,
-      scheduledNextBatch: hasMore,
+      scheduledNextBatch: !page.isDone,
     };
   },
 });

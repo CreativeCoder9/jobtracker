@@ -39,7 +39,8 @@ test("calculateRelevance scores title, skills, and location dimensions", () => {
   });
   expect(titleOnly.titleScore).toBe(40);
   expect(titleOnly.skillsScore).toBe(0);
-  expect(titleOnly.locationScore).toBe(0);
+  // Onsite user viewing a remote job now earns 5 partial credit
+  expect(titleOnly.locationScore).toBe(5);
   expect(titleOnly.degreeScore).toBe(0);
 
   const skillsOnly = calculateRelevance(baseJob, {
@@ -50,7 +51,8 @@ test("calculateRelevance scores title, skills, and location dimensions", () => {
   });
   expect(skillsOnly.titleScore).toBe(0);
   expect(skillsOnly.skillsScore).toBe(20);
-  expect(skillsOnly.locationScore).toBe(0);
+  // Onsite user viewing a remote job now earns 5 partial credit
+  expect(skillsOnly.locationScore).toBe(5);
   expect(skillsOnly.degreeScore).toBe(0);
 
   const locationOnly = calculateRelevance(baseJob, {
@@ -123,6 +125,221 @@ test("calculateRelevance scores matching position level", () => {
   expect(levelMismatch.positionLevelScore).toBe(0);
 });
 
+test("tokenize filters stop words so title Jaccard is not diluted", () => {
+  const result = calculateRelevance(
+    {
+      title: "Engineer of Infrastructure",
+      description: "Build infra",
+      requirements: "Terraform",
+      location: "Remote",
+    },
+    {
+      targetJobTitle: "Infrastructure Engineer",
+      skills: [],
+      locationPreference: "onsite",
+      locationCity: "Denver",
+    },
+  );
+  // "of" is a stop word; tokens should be identical → 40
+  expect(result.titleScore).toBe(40);
+});
+
+test("role family gives partial credit for related roles", () => {
+  const result = calculateRelevance(
+    {
+      title: "Full Stack Engineer",
+      description: "Build frontend and backend",
+      requirements: "React, Node.js",
+      location: "Remote",
+    },
+    {
+      targetRoleKey: "backend_engineer",
+      skills: [],
+      locationPreference: "onsite",
+      locationCity: "Denver",
+    },
+  );
+  // fullstack is in backend_engineer's role family → 20
+  expect(result.titleScore).toBe(20);
+});
+
+test("seniority prefix does not penalise Jaccard for free-text titles", () => {
+  const result = calculateRelevance(
+    {
+      title: "Staff Cloud Architect",
+      description: "Design cloud systems",
+      requirements: "AWS",
+      location: "Remote",
+    },
+    {
+      targetJobTitle: "Cloud Architect",
+      skills: [],
+      locationPreference: "onsite",
+      locationCity: "Denver",
+    },
+  );
+  // "staff" stripped, tokens are equal → 40
+  expect(result.titleScore).toBe(40);
+});
+
+test("short skill word-boundary prevents false positives", () => {
+  const result = calculateRelevance(
+    {
+      title: "Software Engineer",
+      description: "Work with Google Cloud and Golang services",
+      requirements: "Experience with Google Cloud Platform",
+      location: "Remote",
+    },
+    {
+      targetJobTitle: "Software Engineer",
+      skills: ["Go"],
+      locationPreference: "remote",
+    },
+  );
+  // "Go" should NOT match "Google" or "Golang" via substring
+  expect(result.skillsScore).toBe(0);
+});
+
+test("short skill with regex metacharacters is handled safely", () => {
+  const result = calculateRelevance(
+    {
+      title: "Systems Engineer",
+      description: "Build low-latency C++ services",
+      requirements: "Strong C++ and networking fundamentals",
+      location: "Remote",
+    },
+    {
+      targetJobTitle: "Systems Engineer",
+      skills: ["C++"],
+      locationPreference: "remote",
+    },
+  );
+
+  expect(result.skillsScore).toBe(40);
+});
+
+test("hyphenated skill names match normalised corpus", () => {
+  const result = calculateRelevance(
+    {
+      title: "Mobile Engineer",
+      description: "Build cross-platform apps",
+      requirements: "react-native and TypeScript",
+      location: "Remote",
+    },
+    {
+      targetJobTitle: "Mobile Engineer",
+      skills: ["React Native", "TypeScript"],
+      locationPreference: "remote",
+    },
+  );
+  // "react-native" normalised to "react native" → matches "React Native"
+  expect(result.skillsScore).toBe(40);
+});
+
+test("position level from title takes priority over description", () => {
+  const result = calculateRelevance(
+    {
+      title: "Senior Software Engineer",
+      description:
+        "You will mentor intern cohorts and manage the intern program",
+      requirements: "7+ years experience",
+      location: "Remote",
+    },
+    {
+      targetJobTitle: "Software Engineer",
+      positionLevel: "senior",
+      skills: [],
+      locationPreference: "remote",
+    },
+  );
+  // Title says "Senior" — should win over description mentioning "intern"
+  expect(result.positionLevelScore).toBe(10);
+});
+
+test("adjacent position level earns partial credit", () => {
+  const seniorJob = {
+    title: "Senior Backend Engineer",
+    description: "Lead API design",
+    requirements: "7+ years experience",
+    location: "Remote",
+  };
+
+  const midUser = calculateRelevance(seniorJob, {
+    targetJobTitle: "Backend Engineer",
+    positionLevel: "mid",
+    skills: [],
+    locationPreference: "remote",
+  });
+  // mid → senior is adjacent → 5
+  expect(midUser.positionLevelScore).toBe(5);
+
+  const internUser = calculateRelevance(seniorJob, {
+    targetJobTitle: "Backend Engineer",
+    positionLevel: "intern",
+    skills: [],
+    locationPreference: "remote",
+  });
+  // intern → senior is NOT adjacent → 0
+  expect(internUser.positionLevelScore).toBe(0);
+});
+
+test("city alias matches Bangalore to Bengaluru", () => {
+  const result = calculateRelevance(
+    {
+      title: "Backend Engineer",
+      description: "Build services",
+      requirements: "Go required",
+      location: "Onsite - Bengaluru, India",
+    },
+    {
+      targetJobTitle: "Backend Engineer",
+      skills: [],
+      locationPreference: "onsite",
+      locationCity: "Bangalore",
+      locationCountry: "India",
+    },
+  );
+  expect(result.locationScore).toBe(20);
+});
+
+test("hybrid user gets partial credit for onsite job in their city", () => {
+  const result = calculateRelevance(
+    {
+      title: "Backend Engineer",
+      description: "Build services",
+      requirements: "TypeScript required",
+      location: "Onsite - San Francisco, CA",
+    },
+    {
+      targetJobTitle: "Backend Engineer",
+      skills: [],
+      locationPreference: "hybrid",
+      locationCity: "San Francisco",
+    },
+  );
+  // Hybrid user, job is in their city but not labelled hybrid → 15
+  expect(result.locationScore).toBe(15);
+});
+
+test("curly-quote degree normalises and matches", () => {
+  const result = calculateRelevance(
+    {
+      title: "Software Engineer",
+      description: "Build backend",
+      requirements:
+        "Bachelor\u2019s degree in Computer Science or related field required",
+      location: "Remote",
+    },
+    {
+      targetJobTitle: "Software Engineer",
+      degree: "B.Tech Computer Science",
+      skills: [],
+      locationPreference: "remote",
+    },
+  );
+  expect(result.degreeScore).toBeGreaterThan(0);
+});
+
 test("fanout creates alert at threshold >= 70", async () => {
   vi.useFakeTimers();
   const t = convexTest(schema, modules);
@@ -161,6 +378,54 @@ test("fanout creates alert at threshold >= 70", async () => {
   expect(alerts).toHaveLength(1);
   expect(alerts[0]?.relevanceScore).toBeGreaterThanOrEqual(70);
   expect(alerts[0]?.relevanceScore).toBeLessThan(85);
+
+  vi.useRealTimers();
+});
+
+test("fanout paginates followers across multiple cursor batches", async () => {
+  vi.useFakeTimers();
+  const t = convexTest(schema, modules);
+  const companyId = await createCompany(t);
+  const followerCount = 55;
+
+  await t.run(async (ctx) => {
+    for (let i = 0; i < followerCount; i += 1) {
+      const userId = await ctx.db.insert("users", {
+        tokenIdentifier: `token|jobs-batch-user-${i}`,
+        targetRoleKey: "backend_engineer",
+        skills: ["TypeScript"],
+        locationPreference: "remote",
+      });
+      await ctx.db.insert("trackedCompanies", {
+        userId,
+        companyId,
+        crawlKey: `batch-crawl-key-${i}`,
+      });
+    }
+  });
+
+  const jobId = await t.mutation(internal.jobs.createJob, {
+    companyId,
+    title: "Backend Engineer",
+    description: "Build reliable APIs",
+    requirements: "TypeScript and service architecture experience",
+    location: "Remote",
+    salaryRange: "$160k-$190k",
+    employmentType: "Full-time",
+    applicationUrl: "https://example.com/jobs/backend-batch",
+  });
+
+  await t.finishAllScheduledFunctions(() => {
+    vi.runAllTimers();
+  });
+
+  const jobAlerts = await t.run(async (ctx) => {
+    const alerts = await ctx.db.query("jobAlerts").collect();
+    return alerts.filter((alert) => alert.jobId === jobId);
+  });
+
+  expect(jobAlerts).toHaveLength(followerCount);
+  expect(new Set(jobAlerts.map((alert) => alert.userId)).size).toBe(followerCount);
 
   vi.useRealTimers();
 });
