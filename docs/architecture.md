@@ -70,11 +70,13 @@ JobTracker is a mobile-first app where users:
 ### Track Company Flow
 
 1. User taps `Track` in Discover.
-2. `trackedCompanies.track` creates/keeps a tracked row.
-3. A deterministic `crawlKey` is generated.
-4. The generated `crawlKey` is appended to `users.generatedCrawlKeys` (deduped).
-5. `crawlOptimisation` row is upserted by `crawlKey` (dedupe).
-6. `trackedCompanies` row stores the same `crawlKey`.
+2. `trackedCompanies.track` enforces a hard cap of 10 tracked companies per user.
+3. If the cap is exceeded, client pre-check (`listTrackedByMe.length >= 10`) shows a centered in-app popup immediately, and backend still enforces the cap by throwing `TRACK_LIMIT_REACHED` as the source of truth.
+4. `trackedCompanies.track` creates/keeps a tracked row.
+5. A deterministic `crawlKey` is generated.
+6. The generated `crawlKey` is appended to `users.generatedCrawlKeys` (deduped).
+7. `crawlOptimisation` row is upserted by `crawlKey` (dedupe).
+8. `trackedCompanies` row stores the same `crawlKey`.
 
 ### New Job Alert Flow
 

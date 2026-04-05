@@ -2,6 +2,7 @@
 import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -268,4 +269,52 @@ test("track does not re-enqueue when crawlKey has fresh completed data", async (
 
   expect(queueAfter?.status).toBe("completed");
   expect(queueAfter?.resultCount).toBe(3);
+});
+
+test("track rejects when user already tracks 10 companies", async () => {
+  const { t, identity } = await setupTrackedCompanyFixture();
+  const me = await identity.query(api.users.getMe, {});
+  if (!me) {
+    throw new Error("Expected authenticated user profile");
+  }
+
+  const companyIds = await t.run(async (ctx) => {
+    const ids: Id<"companies">[] = [];
+    for (let i = 0; i < 11; i += 1) {
+      const companyId = await ctx.db.insert("companies", {
+        name: `Limit Co ${i}`,
+        industry: "SaaS",
+        description: "Limit test company",
+        logoUrl: "https://example.com/logo.png",
+        location: "Remote",
+        followerCount: 0,
+        openRoleCount: 0,
+        isSpotlight: false,
+        tags: ["SaaS"],
+      });
+      ids.push(companyId);
+    }
+    return ids;
+  });
+
+  await t.run(async (ctx) => {
+    for (const companyId of companyIds.slice(0, 10)) {
+      await ctx.db.insert("trackedCompanies", {
+        userId: me._id,
+        companyId,
+        crawlKey: `seed-limit-${String(companyId)}`,
+      });
+      const company = await ctx.db.get(companyId);
+      if (company) {
+        await ctx.db.patch(companyId, { followerCount: company.followerCount + 1 });
+      }
+    }
+  });
+
+  await expect(
+    identity.mutation(api.trackedCompanies.track, { companyId: companyIds[10]! }),
+  ).rejects.toThrow("TRACK_LIMIT_REACHED");
+
+  const tracked = await identity.query(api.trackedCompanies.listTrackedByMe, {});
+  expect(tracked).toHaveLength(10);
 });

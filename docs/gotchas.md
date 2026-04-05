@@ -219,3 +219,20 @@ Fix:
   - redirect to `/(auth)/sign-in` when `!isSignedIn`
 
 This protects all tab routes (dashboard, discover, profile) from direct URL access while signed out.
+
+## 16) Tracked Companies Hard Cap
+
+Current behavior:
+
+- Each user can track at most `10` companies.
+- `trackedCompanies.track` throws `TRACK_LIMIT_REACHED` when attempting to track an 11th company.
+- UI handlers in `components/CompanyCard.tsx` and `app/company/[id].tsx` translate this into a popup instructing the user to untrack another company first.
+- UI also shows explicit popups for track action rate-limit failures (`Too many track actions`) and unexpected tracking failures, instead of failing silently.
+- Popups are rendered via in-app centered modal UI (`components/ui/CenteredPopup.tsx`) in both Discover cards and company detail.
+- UI also performs a local pre-check (`trackedCompanies.listTrackedByMe`) before calling `track`, so users see the popup even if mutation error propagation is delayed.
+
+When changing track/untrack behavior, verify:
+
+1. Existing tracked company re-track remains idempotent and does not fail at the limit.
+2. A new track beyond 10 fails with `TRACK_LIMIT_REACHED`.
+3. Frontend still surfaces the popup message in both discover cards and company detail screen.

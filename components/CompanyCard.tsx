@@ -1,11 +1,18 @@
 import { useAuth } from "@clerk/clerk-expo";
 import { useMutation, useQuery } from "convex/react";
 import { router } from "expo-router";
+import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { api } from "../convex/_generated/api";
 import type { Doc, Id } from "../convex/_generated/dataModel";
+import {
+  isTrackActionRateLimitError,
+  isTrackLimitReachedError,
+  MAX_TRACKED_COMPANIES_PER_USER,
+} from "../constants/tracking";
 import { colors, fonts, radius } from "../constants/theme";
+import { CenteredPopup } from "./ui/CenteredPopup";
 import { Tag } from "./ui/Tag";
 
 type CompanyCardProps = {
@@ -28,13 +35,20 @@ export function CompanyCard({
   highlighted = false,
   onPress,
 }: CompanyCardProps) {
+  const [popup, setPopup] = useState<{ title: string; message: string } | null>(null);
   const { isSignedIn } = useAuth();
   const isTracked = useQuery(api.trackedCompanies.isTracked, { companyId: company._id });
+  const trackedCompanies = useQuery(api.trackedCompanies.listTrackedByMe, {});
   const track = useMutation(api.trackedCompanies.track);
   const untrack = useMutation(api.trackedCompanies.untrack);
 
   const trackingStateKnown = typeof isTracked === "boolean";
   const tracking = isTracked === true;
+  const trackedCount = trackedCompanies?.length ?? 0;
+
+  const openPopup = (title: string, message: string) => {
+    setPopup({ title, message });
+  };
 
   const toggleTrack = async () => {
     if (!isSignedIn) {
@@ -49,70 +63,103 @@ export function CompanyCard({
         await untrack({ companyId: company._id });
         return;
       }
+      if (trackedCount >= MAX_TRACKED_COMPANIES_PER_USER) {
+        openPopup(
+          "Tracking limit reached",
+          `You can only track up to ${MAX_TRACKED_COMPANIES_PER_USER} companies. Untrack one to add a new company.`,
+        );
+        return;
+      }
       await track({ companyId: company._id });
     } catch (error) {
+      if (isTrackLimitReachedError(error)) {
+        openPopup(
+          "Tracking limit reached",
+          `You can only track up to ${MAX_TRACKED_COMPANIES_PER_USER} companies. Untrack one to add a new company.`,
+        );
+        return;
+      }
+      if (isTrackActionRateLimitError(error)) {
+        openPopup(
+          "Please wait a moment",
+          "You are updating tracked companies too quickly. Try again in a few seconds.",
+        );
+        return;
+      }
+      openPopup(
+        "Could not update tracking",
+        "Something went wrong while updating tracked companies. Please try again.",
+      );
       console.warn("Failed to toggle tracked company", error);
     }
   };
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => onPress?.(company._id)}
-      style={({ pressed }) => [
-        styles.card,
-        spotlight && styles.spotlightCard,
-        highlighted && styles.highlightedCard,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={styles.topRow}>
-        <View style={styles.identity}>
-          {company.logoUrl ? (
-            <Image source={{ uri: company.logoUrl }} style={styles.logo} />
-          ) : (
-            <View style={[styles.logo, styles.logoFallback]}>
-              <Text style={styles.logoLetter}>{company.name.charAt(0).toUpperCase()}</Text>
+    <>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onPress?.(company._id)}
+        style={({ pressed }) => [
+          styles.card,
+          spotlight && styles.spotlightCard,
+          highlighted && styles.highlightedCard,
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={styles.topRow}>
+          <View style={styles.identity}>
+            {company.logoUrl ? (
+              <Image source={{ uri: company.logoUrl }} style={styles.logo} />
+            ) : (
+              <View style={[styles.logo, styles.logoFallback]}>
+                <Text style={styles.logoLetter}>{company.name.charAt(0).toUpperCase()}</Text>
+              </View>
+            )}
+            <View style={styles.nameWrap}>
+              <Text numberOfLines={1} style={styles.name}>
+                {company.name}
+              </Text>
+              <Text style={styles.meta}>{formatFollowers(company.followerCount)} followers</Text>
             </View>
-          )}
-          <View style={styles.nameWrap}>
-            <Text numberOfLines={1} style={styles.name}>
-              {company.name}
-            </Text>
-            <Text style={styles.meta}>{formatFollowers(company.followerCount)} followers</Text>
           </View>
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={!trackingStateKnown}
+            onPress={toggleTrack}
+            style={({ pressed }) => [
+              styles.trackButton,
+              tracking && styles.trackingButton,
+              pressed && styles.trackButtonPressed,
+              !trackingStateKnown && styles.trackButtonDisabled,
+            ]}
+          >
+            <Text style={[styles.trackLabel, tracking && styles.trackingLabel]}>
+              {tracking ? "Tracking" : "Track"}
+            </Text>
+          </Pressable>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          disabled={!trackingStateKnown}
-          onPress={toggleTrack}
-          style={({ pressed }) => [
-            styles.trackButton,
-            tracking && styles.trackingButton,
-            pressed && styles.trackButtonPressed,
-            !trackingStateKnown && styles.trackButtonDisabled,
-          ]}
-        >
-          <Text style={[styles.trackLabel, tracking && styles.trackingLabel]}>
-            {tracking ? "Tracking" : "Track"}
-          </Text>
-        </Pressable>
-      </View>
+        <View style={styles.tagsRow}>
+          <Tag label={company.industry} />
+          <Tag label={`${company.openRoleCount} open roles`} />
+        </View>
 
-      <View style={styles.tagsRow}>
-        <Tag label={company.industry} />
-        <Tag label={`${company.openRoleCount} open roles`} />
-      </View>
+        <Text numberOfLines={3} style={styles.description}>
+          {company.description}
+        </Text>
 
-      <Text numberOfLines={3} style={styles.description}>
-        {company.description}
-      </Text>
-
-      {spotlight ? (
-        <Text style={styles.spotlightLabel}>Spotlight Company</Text>
-      ) : null}
-    </Pressable>
+        {spotlight ? (
+          <Text style={styles.spotlightLabel}>Spotlight Company</Text>
+        ) : null}
+      </Pressable>
+      <CenteredPopup
+        message={popup?.message ?? ""}
+        onClose={() => setPopup(null)}
+        title={popup?.title ?? ""}
+        visible={popup !== null}
+      />
+    </>
   );
 }
 

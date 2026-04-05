@@ -16,10 +16,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 
 import { Card } from "../../components/ui/Card";
+import { CenteredPopup } from "../../components/ui/CenteredPopup";
 import { GridSurface } from "../../components/ui/GridSurface";
 import { Tag } from "../../components/ui/Tag";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import {
+  isTrackActionRateLimitError,
+  isTrackLimitReachedError,
+  MAX_TRACKED_COMPANIES_PER_USER,
+} from "../../constants/tracking";
 import { colors, fonts, radius } from "../../constants/theme";
 
 function scoreColor(score: number) {
@@ -41,6 +47,7 @@ export default function CompanyJobsScreen() {
   const isDesktop = width >= 768;
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const [isTrackBusy, setIsTrackBusy] = useState(false);
+  const [popup, setPopup] = useState<{ title: string; message: string } | null>(null);
 
   const paramId = params.id;
   const companyIdValue = Array.isArray(paramId) ? paramId[0] : paramId;
@@ -52,12 +59,16 @@ export default function CompanyJobsScreen() {
     companyId ? { companyId } : "skip",
   );
   const isTracked = useQuery(api.trackedCompanies.isTracked, companyId ? { companyId } : "skip");
+  const trackedCompanies = useQuery(api.trackedCompanies.listTrackedByMe, {});
 
   const track = useMutation(api.trackedCompanies.track);
   const untrack = useMutation(api.trackedCompanies.untrack);
 
   const trackingStateKnown = typeof isTracked === "boolean";
   const tracking = isTracked === true;
+  const openPopup = (title: string, message: string) => {
+    setPopup({ title, message });
+  };
 
   const toggleTrack = async () => {
     if (!companyId || isTrackBusy || !trackingStateKnown) {
@@ -72,7 +83,33 @@ export default function CompanyJobsScreen() {
       if (tracking) {
         await untrack({ companyId });
       } else {
+        const trackedCount = trackedCompanies?.length ?? 0;
+        if (trackedCount >= MAX_TRACKED_COMPANIES_PER_USER) {
+          openPopup(
+            "Tracking limit reached",
+            `You can only track up to ${MAX_TRACKED_COMPANIES_PER_USER} companies. Untrack one to add a new company.`,
+          );
+          return;
+        }
         await track({ companyId });
+      }
+    } catch (error) {
+      if (isTrackLimitReachedError(error)) {
+        openPopup(
+          "Tracking limit reached",
+          `You can only track up to ${MAX_TRACKED_COMPANIES_PER_USER} companies. Untrack one to add a new company.`,
+        );
+      } else if (isTrackActionRateLimitError(error)) {
+        openPopup(
+          "Please wait a moment",
+          "You are updating tracked companies too quickly. Try again in a few seconds.",
+        );
+      } else {
+        openPopup(
+          "Could not update tracking",
+          "Something went wrong while updating tracked companies. Please try again.",
+        );
+        console.warn("Failed to toggle tracked company", error);
       }
     } finally {
       setIsTrackBusy(false);
@@ -283,6 +320,12 @@ export default function CompanyJobsScreen() {
           )}
         </ScrollView>
       </GridSurface>
+      <CenteredPopup
+        message={popup?.message ?? ""}
+        onClose={() => setPopup(null)}
+        title={popup?.title ?? ""}
+        visible={popup !== null}
+      />
     </View>
   );
 }
