@@ -150,6 +150,7 @@ export const upsertUser = mutation({
       tokenIdentifier: identity.tokenIdentifier,
       role: "user",
       emailNotificationsEnabled: true,
+      generatedCrawlKeys: [],
       ...nextProfile,
     });
   },
@@ -455,6 +456,7 @@ export const updateProfile = mutation({
         tokenIdentifier: identity.tokenIdentifier,
         role: "user",
         emailNotificationsEnabled: true,
+        generatedCrawlKeys: [],
         ...patch,
       });
     }
@@ -547,6 +549,48 @@ export const backfillTargetRoles = internalMutation({
       updated,
       scheduledNextBatch: hasMore,
       nextOffset: hasMore ? offset + batchSize : null,
+    };
+  },
+});
+
+export const backfillGeneratedCrawlKeys = internalMutation({
+  args: {
+    cursor: v.optional(v.union(v.string(), v.null())),
+    batchSize: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const batchSize = Math.max(1, Math.min(args.batchSize ?? 100, 250));
+    const page = await ctx.db
+      .query("users")
+      .withIndex("by_token_identifier")
+      .paginate({
+        cursor: args.cursor ?? null,
+        numItems: batchSize,
+      });
+
+    let updated = 0;
+    for (const user of page.page) {
+      if (user.generatedCrawlKeys !== undefined) {
+        continue;
+      }
+      await ctx.db.patch(user._id, {
+        generatedCrawlKeys: [],
+      });
+      updated += 1;
+    }
+
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.users.backfillGeneratedCrawlKeys, {
+        cursor: page.continueCursor,
+        batchSize,
+      });
+    }
+
+    return {
+      scanned: page.page.length,
+      updated,
+      scheduledNextBatch: !page.isDone,
+      nextCursor: page.isDone ? null : page.continueCursor,
     };
   },
 });

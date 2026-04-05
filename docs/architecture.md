@@ -40,15 +40,18 @@ JobTracker is a mobile-first app where users:
   - `app/(tabs)/index.tsx` (dashboard) is accessible to signed-out users and renders a guest onboarding/landing experience.
   - `app/(tabs)/profile.tsx` redirects signed-out users to `/(auth)/sign-in`.
   - Auth-required actions (track, save, mark-read, push-token registration) redirect or no-op safely when signed out.
+- Post-auth consistency behavior:
+  - After successful sign-in/sign-up verification on web, auth screens perform a hard browser navigation to `/` so Convex/Clerk state is fully rehydrated before loading tabs.
+  - Native keeps standard in-app route replacement to `/(tabs)`.
 
 ### Dashboard Guest Experience
 
 - Guests can open dashboard (`app/(tabs)/index.tsx`) without authentication.
-- For guests, dashboard content is replaced with product-orientation content:
-  - value proposition summary
-  - core feature highlights
-  - simple 3-step get-started flow styled as numbered step cards
-  - CTA to sign in and CTA to explore Discover
+- For guests, dashboard content is replaced with AI-agent positioning content:
+  - value proposition framed as "JobTracker AI tracks your dream jobs for you"
+  - core feature highlights focused on always-on monitoring, prioritization, and action-ready alerts
+  - simple 3-step get-started flow (profile, tracking activation, AI-ranked matches)
+  - CTA to launch personalization and CTA to explore Discover
 - Signed-in users continue to use the onboarding gate + full dashboard behavior.
 
 ## Core Backend Domains
@@ -69,20 +72,22 @@ JobTracker is a mobile-first app where users:
 1. User taps `Track` in Discover.
 2. `trackedCompanies.track` creates/keeps a tracked row.
 3. A deterministic `crawlKey` is generated.
-4. `crawlOptimisation` row is upserted by `crawlKey` (dedupe).
-5. `trackedCompanies` row stores the same `crawlKey`.
+4. The generated `crawlKey` is appended to `users.generatedCrawlKeys` (deduped).
+5. `crawlOptimisation` row is upserted by `crawlKey` (dedupe).
+6. `trackedCompanies` row stores the same `crawlKey`.
 
 ### New Job Alert Flow
 
 1. Internal job creation runs `jobs.createJob`.
-2. `jobs.fanoutAlerts` computes per-user relevance (role, skills, position level, location, degree).
-3. Alerts above threshold are inserted.
-4. Very high relevance can schedule push notification action.
-5. Very high relevance can also enqueue an email notification through Resend when:
+2. Jobs now persist a job-level `crawlKey` in `jobs` for crawl-source traceability and direct lookup.
+3. `jobs.fanoutAlerts` computes per-user relevance (role, skills, position level, location, degree).
+4. Alerts above threshold are inserted.
+5. Very high relevance can schedule push notification action.
+6. Very high relevance can also enqueue an email notification through Resend when:
    - the user has an email address, and
    - `emailNotificationsEnabled` is not disabled.
-6. Users can control this behavior from Profile (`app/(tabs)/profile.tsx`) via the Email Notifications toggle.
-7. Maintenance crons manage reliability and retention:
+7. Users can control this behavior from Profile (`app/(tabs)/profile.tsx`) via the Email Notifications toggle.
+8. Maintenance crons manage reliability and retention:
    - hourly retry for pending email notifications.
    - weekly cleanup of email notification rows older than seven days.
 

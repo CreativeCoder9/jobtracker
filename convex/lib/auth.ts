@@ -76,6 +76,7 @@ export async function getCurrentUserOrCreate(
     tokenIdentifier: identity.tokenIdentifier,
     role: "user",
     emailNotificationsEnabled: true,
+    generatedCrawlKeys: [],
     name: identity.name ?? undefined,
     firstName: parsedName.firstName,
     lastName: parsedName.lastName,

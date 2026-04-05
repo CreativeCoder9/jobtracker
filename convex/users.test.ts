@@ -153,3 +153,43 @@ test("backfillTargetRoles normalizes legacy targetJobTitle values", async () => 
   expect(me?.targetRoleKey).toBe("software_engineer");
   expect(me?.targetJobTitle).toBe("Software Engineer");
 });
+
+test("backfillGeneratedCrawlKeys initializes missing fields and keeps existing values", async () => {
+  const t = convexTest(schema, modules);
+  const legacyIdentity = t.withIdentity({
+    tokenIdentifier: "token|legacy-crawl-keys",
+    name: "Legacy Crawl Keys User",
+  });
+  const modernIdentity = t.withIdentity({
+    tokenIdentifier: "token|modern-crawl-keys",
+    name: "Modern Crawl Keys User",
+  });
+
+  await t.run(async (ctx) => {
+    await ctx.db.insert("users", {
+      tokenIdentifier: "token|legacy-crawl-keys",
+      role: "user",
+      emailNotificationsEnabled: true,
+      name: "Legacy Crawl Keys User",
+    });
+    await ctx.db.insert("users", {
+      tokenIdentifier: "token|modern-crawl-keys",
+      role: "user",
+      emailNotificationsEnabled: true,
+      name: "Modern Crawl Keys User",
+      generatedCrawlKeys: ["crawl:key:existing"],
+    });
+  });
+
+  const result = await t.mutation(internal.users.backfillGeneratedCrawlKeys, {
+    cursor: null,
+  });
+  expect(result.scanned).toBeGreaterThanOrEqual(2);
+  expect(result.updated).toBeGreaterThanOrEqual(1);
+
+  const legacyUser = await legacyIdentity.query(api.users.getMe, {});
+  expect(legacyUser?.generatedCrawlKeys).toEqual([]);
+
+  const modernUser = await modernIdentity.query(api.users.getMe, {});
+  expect(modernUser?.generatedCrawlKeys).toEqual(["crawl:key:existing"]);
+});

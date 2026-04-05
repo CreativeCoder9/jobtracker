@@ -43,6 +43,8 @@
   - `npx convex data <tableName> --limit 20 --format json`
 - Run internal maintenance mutation:
   - `npx convex run seed:<functionName>`
+  - `npx convex run users:backfillGeneratedCrawlKeys "{\"cursor\":null}"`
+  - `npx convex run jobs:backfillJobCrawlKeys "{\"cursor\":null}"`
 
 ## Important
 

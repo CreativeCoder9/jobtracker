@@ -45,6 +45,10 @@ test("track increments followerCount and no-ops on double-track", async () => {
 
   const company = await t.query(api.companies.getById, { companyId });
   expect(company?.followerCount).toBe(1);
+
+  const me = await identity.query(api.users.getMe, {});
+  expect(me?.generatedCrawlKeys).toBeDefined();
+  expect(me?.generatedCrawlKeys?.length).toBe(1);
 });
 
 test("track writes crawlOptimisation row and avoids duplicate rows", async () => {
@@ -90,6 +94,9 @@ test("track writes crawlOptimisation row and avoids duplicate rows", async () =>
     crawlKey: crawlRows[0]!.crawlKey!,
   });
   expect(userIds).toHaveLength(1);
+
+  const me = await identity.query(api.users.getMe, {});
+  expect(me?.generatedCrawlKeys).toContain(crawlRows[0]!.crawlKey);
 });
 
 test("untrack decrements followerCount and no-ops when not tracked", async () => {

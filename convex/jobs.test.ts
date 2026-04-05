@@ -564,3 +564,65 @@ test("listRelevantByCompanyForMe returns empty for unauthenticated viewer", asyn
 
   expect(jobs).toHaveLength(0);
 });
+
+test("getByCrawlKey returns the job document with company", async () => {
+  const t = convexTest(schema, modules);
+  const companyId = await createCompany(t);
+
+  const crawlKey = "job|crawl-key|backend-engineer";
+  const jobId = await t.mutation(internal.jobs.createJob, {
+    companyId,
+    crawlKey,
+    title: "Backend Engineer",
+    description: "Build APIs",
+    requirements: "TypeScript required",
+    location: "Remote",
+    employmentType: "Full-time",
+    applicationUrl: "https://example.com/jobs/backend-crawl-key",
+  });
+
+  const job = await t.query(api.jobs.getByCrawlKey, { crawlKey });
+  expect(job?._id).toBe(jobId);
+  expect(job?.company?._id).toBe(companyId);
+});
+
+test("backfillJobCrawlKeys assigns crawl keys only to missing rows", async () => {
+  const t = convexTest(schema, modules);
+  const companyId = await createCompany(t);
+
+  const missingJobId = await t.run(async (ctx) => {
+    return await ctx.db.insert("jobs", {
+      companyId,
+      title: "Legacy Job",
+      description: "legacy",
+      requirements: "legacy",
+      location: "Remote",
+      employmentType: "Full-time",
+      applicationUrl: "https://example.com/jobs/legacy",
+    });
+  });
+  const existingJobId = await t.run(async (ctx) => {
+    return await ctx.db.insert("jobs", {
+      companyId,
+      crawlKey: "job|existing|crawl-key",
+      title: "Modern Job",
+      description: "modern",
+      requirements: "modern",
+      location: "Remote",
+      employmentType: "Full-time",
+      applicationUrl: "https://example.com/jobs/modern",
+    });
+  });
+
+  const result = await t.mutation(internal.jobs.backfillJobCrawlKeys, {
+    cursor: null,
+  });
+  expect(result.scanned).toBeGreaterThanOrEqual(2);
+  expect(result.updated).toBeGreaterThanOrEqual(1);
+
+  const missingJob = await t.query(api.jobs.getById, { jobId: missingJobId });
+  expect(missingJob?.crawlKey).toBe(`legacy|${String(companyId)}|${String(missingJobId)}`);
+
+  const existingJob = await t.query(api.jobs.getById, { jobId: existingJobId });
+  expect(existingJob?.crawlKey).toBe("job|existing|crawl-key");
+});

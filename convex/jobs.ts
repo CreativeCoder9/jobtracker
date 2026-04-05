@@ -583,9 +583,31 @@ export const listRelevantByCompanyForMe = query({
   },
 });
 
+export const getByCrawlKey = query({
+  args: {
+    crawlKey: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const job = await ctx.db
+      .query("jobs")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", args.crawlKey))
+      .unique();
+    if (!job) {
+      return null;
+    }
+
+    const company = await ctx.db.get(job.companyId);
+    return {
+      ...job,
+      company,
+    };
+  },
+});
+
 export const createJob = internalMutation({
   args: {
     companyId: v.id("companies"),
+    crawlKey: v.optional(v.string()),
     title: v.string(),
     description: v.string(),
     requirements: v.string(),
@@ -600,8 +622,43 @@ export const createJob = internalMutation({
       throw new Error("Company not found");
     }
 
+    const crawlKey =
+      args.crawlKey?.trim() ||
+      `manual|${String(args.companyId)}|${Date.now()}|${Math.random().toString(36).slice(2, 10)}`;
+
+    const existingByCrawlKey = await ctx.db
+      .query("jobs")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", crawlKey))
+      .unique();
+
+    if (existingByCrawlKey) {
+      if (existingByCrawlKey.companyId !== args.companyId) {
+        throw new Error("crawlKey is already used by another company");
+      }
+
+      await ctx.db.patch(existingByCrawlKey._id, {
+        crawlKey,
+        title: args.title,
+        description: args.description,
+        requirements: args.requirements,
+        location: args.location,
+        salaryRange: args.salaryRange,
+        employmentType: args.employmentType,
+        applicationUrl: args.applicationUrl,
+      });
+
+      await ctx.scheduler.runAfter(0, internal.jobs.fanoutAlerts, {
+        companyId: args.companyId,
+        jobId: existingByCrawlKey._id,
+        cursor: null,
+      });
+
+      return existingByCrawlKey._id;
+    }
+
     const jobId = await ctx.db.insert("jobs", {
       companyId: args.companyId,
+      crawlKey,
       title: args.title,
       description: args.description,
       requirements: args.requirements,
@@ -756,6 +813,57 @@ export const fanoutAlerts = internalMutation({
     return {
       processed,
       scheduledNextBatch: !page.isDone,
+    };
+  },
+});
+
+export const backfillJobCrawlKeys = internalMutation({
+  args: {
+    cursor: v.optional(v.union(v.string(), v.null())),
+    batchSize: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const batchSize = Math.max(1, Math.min(args.batchSize ?? 100, 250));
+    const page = await ctx.db
+      .query("jobs")
+      .paginate({
+        cursor: args.cursor ?? null,
+        numItems: batchSize,
+      });
+
+    let updated = 0;
+    for (const job of page.page) {
+      if (job.crawlKey && job.crawlKey.trim().length > 0) {
+        continue;
+      }
+
+      const candidate = `legacy|${String(job.companyId)}|${String(job._id)}`;
+      const existing = await ctx.db
+        .query("jobs")
+        .withIndex("by_crawl_key", (q) => q.eq("crawlKey", candidate))
+        .unique();
+      if (existing && existing._id !== job._id) {
+        throw new Error(`crawlKey collision while backfilling job ${job._id}`);
+      }
+
+      await ctx.db.patch(job._id, {
+        crawlKey: candidate,
+      });
+      updated += 1;
+    }
+
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.jobs.backfillJobCrawlKeys, {
+        cursor: page.continueCursor,
+        batchSize,
+      });
+    }
+
+    return {
+      scanned: page.page.length,
+      updated,
+      scheduledNextBatch: !page.isDone,
+      nextCursor: page.isDone ? null : page.continueCursor,
     };
   },
 });

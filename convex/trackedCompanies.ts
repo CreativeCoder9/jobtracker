@@ -58,6 +58,13 @@ export const track = mutation({
       country,
     });
 
+    const existingGeneratedCrawlKeys = user.generatedCrawlKeys ?? [];
+    if (!existingGeneratedCrawlKeys.includes(crawlKey)) {
+      await ctx.db.patch(userId, {
+        generatedCrawlKeys: [...existingGeneratedCrawlKeys, crawlKey],
+      });
+    }
+
     const existingCrawlOptimisation = await ctx.db
       .query("crawlOptimisation")
       .withIndex("by_crawl_key", (q) => q.eq("crawlKey", crawlKey))

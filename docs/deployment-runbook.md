@@ -139,6 +139,20 @@ Follower-count consistency repair:
 - If `companies.followerCount` diverges from `trackedCompanies` (for example after manual DB edits), run:
   - `npx convex run seed:recalculateCompanyFollowerCounts`
 
+User crawl-key history backfill:
+
+- If older `users` rows are missing `generatedCrawlKeys`, run:
+  - `npx convex run users:backfillGeneratedCrawlKeys "{\"cursor\":null}"`
+- Optional batch size override:
+  - `npx convex run users:backfillGeneratedCrawlKeys "{\"cursor\":null,\"batchSize\":200}"`
+
+Job crawl-key backfill:
+
+- If older `jobs` rows are missing `crawlKey`, run:
+  - `npx convex run jobs:backfillJobCrawlKeys "{\"cursor\":null}"`
+- Optional batch size override:
+  - `npx convex run jobs:backfillJobCrawlKeys "{\"cursor\":null,\"batchSize\":200}"`
+
 ## Failure Modes
 
 - Schema push error due to invalid index names or narrowing fields too early.

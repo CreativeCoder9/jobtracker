@@ -13,6 +13,7 @@ Stores identity mapping (`tokenIdentifier`) and profile preferences used for ran
 - skills
 - position level
 - location preference
+- generated crawl keys history (`generatedCrawlKeys`)
 - Expo push token
 - email notification preference (`emailNotificationsEnabled`, defaults true for new users)
 
@@ -52,12 +53,13 @@ Key indexes:
 
 Company job postings:
 
-- `companyId`, title, description, requirements
+- `companyId`, `crawlKey`, title, description, requirements
 - location, salary, employment type, application URL
 
 Key index:
 
 - `by_company`
+- `by_crawl_key`
 
 ### `jobAlerts`
 

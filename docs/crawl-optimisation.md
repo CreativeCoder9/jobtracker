@@ -25,13 +25,14 @@ On `trackedCompanies.track`:
    - company name/career page URL
    - user target role, level, location preferences
 3. Generate `crawlKey`.
-4. Check `crawlOptimisation` by index `by_crawl_key`.
-5. Insert crawl row only if not present.
-6. Store same `crawlKey` on tracked row.
-7. Store `companyId` on crawl row to support company-scoped crawl controls.
-8. Schedule incremental enqueue for this `crawlKey` (`crawlQueue.enqueueIncremental`).
-9. Trigger dispatcher immediately (`crawlQueue.runDispatcher`) so crawl starts without waiting for periodic enqueue.
-10. Freshness gate: if queue row for that `crawlKey` is `completed` with `resultCount > 0` and last run is within 6 hours, skip enqueue/dispatch.
+4. Append `crawlKey` to `users.generatedCrawlKeys` if not already present.
+5. Check `crawlOptimisation` by index `by_crawl_key`.
+6. Insert crawl row only if not present.
+7. Store same `crawlKey` on tracked row.
+8. Store `companyId` on crawl row to support company-scoped crawl controls.
+9. Schedule incremental enqueue for this `crawlKey` (`crawlQueue.enqueueIncremental`).
+10. Trigger dispatcher immediately (`crawlQueue.runDispatcher`) so crawl starts without waiting for periodic enqueue.
+11. Freshness gate: if queue row for that `crawlKey` is `completed` with `resultCount > 0` and last run is within 6 hours, skip enqueue/dispatch.
 
 On `trackedCompanies.untrack`:
 
@@ -113,6 +114,8 @@ Ingestion behavior:
 
 - dedupe/upsert fingerprint is:
   - `companyId + normalized title + normalized location + normalized employmentType`
+- each ingested job is assigned a persisted job-level crawl key in `jobs.crawlKey`,
+  derived from the crawl request key + normalized job fingerprint.
 - Convex `_id` remains the primary row id.
 - fanout uses `trackedCompanies.listTrackedUserIdsByCrawlKey(crawlKey)`.
 - alert writes are idempotent via `jobAlerts.by_user_and_job`.

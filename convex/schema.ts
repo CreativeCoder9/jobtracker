@@ -27,6 +27,7 @@ export default defineSchema({
     ),
     locationCity: v.optional(v.string()),
     locationCountry: v.optional(v.string()),
+    generatedCrawlKeys: v.optional(v.array(v.string())),
     expoPushToken: v.optional(v.string()),
     emailNotificationsEnabled: v.optional(v.boolean()),
   }).index("by_token_identifier", ["tokenIdentifier"]),
@@ -51,6 +52,7 @@ export default defineSchema({
 
   jobs: defineTable({
     companyId: v.id("companies"),
+    crawlKey: v.optional(v.string()),
     title: v.string(),
     description: v.string(),
     requirements: v.string(),
@@ -58,7 +60,9 @@ export default defineSchema({
     salaryRange: v.optional(v.string()),
     employmentType: v.string(),
     applicationUrl: v.string(),
-  }).index("by_company", ["companyId"]),
+  })
+    .index("by_company", ["companyId"])
+    .index("by_crawl_key", ["crawlKey"]),
 
   trackedCompanies: defineTable({
     userId: v.id("users"),

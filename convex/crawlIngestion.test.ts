@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -81,5 +81,13 @@ test("ingestion upserts by normalized company+title+location+employmentType fing
     ctx.db.query("jobs").withIndex("by_company", (q) => q.eq("companyId", companyId)).collect(),
   );
   expect(jobs).toHaveLength(2);
-});
+  expect(jobs.every((job) => typeof job.crawlKey === "string" && job.crawlKey.length > 0)).toBe(
+    true,
+  );
+  expect(new Set(jobs.map((job) => job.crawlKey)).size).toBe(2);
 
+  const lookupByCrawlKey = await t.query(api.jobs.getByCrawlKey, {
+    crawlKey: jobs[0]!.crawlKey!,
+  });
+  expect(lookupByCrawlKey?._id).toBe(jobs[0]!._id);
+});

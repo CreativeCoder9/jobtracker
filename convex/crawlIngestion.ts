@@ -27,6 +27,14 @@ function fingerprint(companyId: Id<"companies">, job: IncomingJob): string {
   ].join("|");
 }
 
+function buildJobCrawlKey(
+  crawlKey: string,
+  companyId: Id<"companies">,
+  job: IncomingJob,
+): string {
+  return `job|${normalizeSegment(crawlKey)}|${fingerprint(companyId, job)}`;
+}
+
 export const ingestJobsFromCrawl = internalMutation({
   args: {
     crawlKey: v.string(),
@@ -50,6 +58,7 @@ export const ingestJobsFromCrawl = internalMutation({
     }
 
     const existingByFp = new Map<string, Doc<"jobs">>();
+    const existingByCrawlKey = new Map<string, Doc<"jobs">>();
     for await (const existing of ctx.db
       .query("jobs")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))) {
@@ -64,6 +73,9 @@ export const ingestJobsFromCrawl = internalMutation({
       });
       if (!existingByFp.has(fp)) {
         existingByFp.set(fp, existing);
+      }
+      if (existing.crawlKey && !existingByCrawlKey.has(existing.crawlKey)) {
+        existingByCrawlKey.set(existing.crawlKey, existing);
       }
     }
 
@@ -88,10 +100,12 @@ export const ingestJobsFromCrawl = internalMutation({
       }
 
       const fp = fingerprint(args.companyId, normalized);
+      const jobCrawlKey = buildJobCrawlKey(args.crawlKey, args.companyId, normalized);
       const existing = existingByFp.get(fp);
 
       if (existing) {
         await ctx.db.patch(existing._id, {
+          crawlKey: jobCrawlKey,
           title: normalized.title,
           description: normalized.description,
           requirements: normalized.requirements,
@@ -105,9 +119,35 @@ export const ingestJobsFromCrawl = internalMutation({
         continue;
       }
 
+      const existingByUniqueCrawlKey =
+        existingByCrawlKey.get(jobCrawlKey) ??
+        (await ctx.db
+          .query("jobs")
+          .withIndex("by_crawl_key", (q) => q.eq("crawlKey", jobCrawlKey))
+          .unique());
+      if (existingByUniqueCrawlKey) {
+        if (!existingByCrawlKey.has(jobCrawlKey)) {
+          existingByCrawlKey.set(jobCrawlKey, existingByUniqueCrawlKey);
+        }
+        await ctx.db.patch(existingByUniqueCrawlKey._id, {
+          crawlKey: jobCrawlKey,
+          title: normalized.title,
+          description: normalized.description,
+          requirements: normalized.requirements,
+          location: normalized.location,
+          employmentType: normalized.employmentType,
+          salaryRange: normalized.salaryRange ?? undefined,
+          applicationUrl: normalized.applicationUrl,
+        });
+        touchedJobIds.add(existingByUniqueCrawlKey._id);
+        updated += 1;
+        continue;
+      }
+
       const insertedExistingId = insertedByFp.get(fp);
       if (insertedExistingId) {
         await ctx.db.patch(insertedExistingId, {
+          crawlKey: jobCrawlKey,
           title: normalized.title,
           description: normalized.description,
           requirements: normalized.requirements,
@@ -123,6 +163,7 @@ export const ingestJobsFromCrawl = internalMutation({
 
       const jobId = await ctx.db.insert("jobs", {
         companyId: args.companyId,
+        crawlKey: jobCrawlKey,
         title: normalized.title,
         description: normalized.description,
         requirements: normalized.requirements,
