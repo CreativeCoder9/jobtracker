@@ -71,8 +71,9 @@ JobTracker is a mobile-first app where users:
 3. Screen reads existing data only:
    - `companies.getById`
    - `jobs.listRelevantByCompanyForMe`
-4. Jobs are displayed with per-user relevance scores.
-5. If no relevant jobs exist, user is prompted to press `Track Company` to begin tracking/fill future data.
+4. For signed-in users, each company job is scored by relevance and only jobs with score `> 50` are shown.
+5. Section label is `Available Relevant Positions`.
+6. If no matching jobs exist, an empty state explains that only profile-relevant roles are shown.
 
 ### Dashboard Insights Semantics
 

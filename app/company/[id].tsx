@@ -35,7 +35,7 @@ export default function CompanyJobsScreen() {
 
   const company = useQuery(api.companies.getById, companyId ? { companyId } : "skip");
   const companyJobs = useQuery(
-    api.jobs.listByCompany,
+    api.jobs.listRelevantByCompanyForMe,
     companyId ? { companyId } : "skip",
   );
   const isTracked = useQuery(api.trackedCompanies.isTracked, companyId ? { companyId } : "skip");
@@ -162,14 +162,14 @@ export default function CompanyJobsScreen() {
 
               {/* Jobs Section */}
               <Text style={styles.jobsSectionTitle}>
-                Available Positions ({companyJobs?.length ?? 0})
+                Available Relevant Positions ({companyJobs?.length ?? 0})
               </Text>
 
               {(companyJobs?.length ?? 0) === 0 ? (
                 <Card style={styles.emptyCard}>
-                  <Text style={styles.emptyTitle}>No jobs available yet</Text>
+                  <Text style={styles.emptyTitle}>No one is tracking this company yet</Text>
                   <Text style={styles.emptyBody}>
-                    Track this company and we'll surface roles as they appear.
+                    No data available. Press the track button to view all the relevant job positions and be notified if new openings are found
                   </Text>
                 </Card>
               ) : (
