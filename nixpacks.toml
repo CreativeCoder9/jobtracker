@@ -5,4 +5,7 @@ nixPkgs = ["nodejs_22"]
 cmds = ["npm ci --omit=optional"]
 
 [phases.build]
-cmds = ["npm run web"]
+cmds = ["npm run build:web"]
+
+[start]
+cmd = "npm run start:web:prod"

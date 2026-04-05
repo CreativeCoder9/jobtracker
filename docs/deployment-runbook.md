@@ -27,6 +27,14 @@ then regenerate the lock file with npm 10 and commit it:
 
 - `npx -y npm@10.8.2 install --package-lock-only`
 
+For web deploys, do not use `expo start --web` in CI/build because it runs a long-lived dev server.
+Use static export + static serving:
+
+- build: `expo export --platform web` (outputs `dist/`)
+- runtime: serve `dist/` with a static HTTP server
+
+This repo’s `nixpacks.toml` is configured accordingly.
+
 ## Verify Active Deployment
 
 1. Check env files:
