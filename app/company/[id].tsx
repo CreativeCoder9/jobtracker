@@ -73,7 +73,7 @@ export default function CompanyJobsScreen() {
     <View style={styles.screen}>
       <Stack.Screen
         options={{
-          headerShown: false,
+          headerShown: !isDesktop,
           title: company?.name ?? "Company Jobs",
           headerStyle: { backgroundColor: colors.surfaceContainerLowest },
           headerTintColor: colors.onSurface,
@@ -86,7 +86,7 @@ export default function CompanyJobsScreen() {
       <GridSurface>
         <ScrollView
           contentContainerStyle={[styles.content, {
-            paddingTop: isDesktop ? 32 : insets.top + 88,
+            paddingTop: isDesktop ? 32 : 14,
             paddingBottom: Math.max(insets.bottom, 16) + 10,
             paddingLeft: isDesktop ? 252 : 20
           }]}

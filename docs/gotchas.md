@@ -103,3 +103,36 @@ When changing alert UX, verify:
 1. dashboard unread list does not dismiss alerts on tap
 2. job detail mark-read action updates unread counts
 3. save/bookmark flow still works independently
+
+## 9) Company Detail Header Must Be Mobile-Only
+
+Symptom:
+
+- No top navigation bar appears on the company detail screen on phones.
+
+Cause:
+
+- `app/company/[id].tsx` overrides route options with `headerShown: false`.
+- Mobile content padding (`insets.top + 88`) was compensating for a hidden header.
+
+Fix:
+
+- Use `headerShown: !isDesktop` in `Stack.Screen` options.
+- Use regular mobile top spacing (`paddingTop: 14`) so content sits correctly below the native header.
+
+## 10) Dashboard Insights Should Stay Two-Column on Mobile
+
+Symptom:
+
+- Insight cards stack into a single column on phone screens.
+
+Cause:
+
+- Card `minWidth` is too large (for example `260`), so wrapping forces one card per row.
+
+Fix:
+
+- In `components/InsightsBento.tsx`, use a two-column layout with:
+  - `flexBasis: "48%"`
+  - `flexGrow: 1`
+  - a smaller `minWidth` (currently `140`) so cards can fit side-by-side on common mobile widths.
