@@ -113,6 +113,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 12,
     padding: 16,
+    flex: 1,
   },
   spotlightCard: {
     backgroundColor: "#fff8f4",

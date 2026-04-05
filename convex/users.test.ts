@@ -10,23 +10,23 @@ test("upsertUser creates user on first call and updates on second call", async (
   const t = convexTest(schema, modules);
   const identity = t.withIdentity({
     tokenIdentifier: "token|user-1",
-    name: "Avery Chen",
-    email: "avery@example.com",
+    name: "John Smith",
+    email: "John@example.com",
   });
 
   const userId = await identity.mutation(api.users.upsertUser, {});
   const first = await identity.query(api.users.getMe, {});
 
   expect(first?._id).toBe(userId);
-  expect(first?.name).toBe("Avery Chen");
-  expect(first?.email).toBe("avery@example.com");
+  expect(first?.name).toBe("John Smith");
+  expect(first?.email).toBe("John@example.com");
   expect(first?.role).toBe("user");
 
   const updatedIdentity = t.withIdentity({
     tokenIdentifier: "token|user-1",
-    name: "Avery C.",
-    email: "avery.chen@example.com",
-    pictureUrl: "https://cdn.example.com/avatars/avery.png",
+    name: "John C.",
+    email: "John.Smith@example.com",
+    pictureUrl: "https://cdn.example.com/avatars/John.png",
   });
 
   const secondUserId = await updatedIdentity.mutation(api.users.upsertUser, {});
@@ -34,9 +34,9 @@ test("upsertUser creates user on first call and updates on second call", async (
 
   expect(secondUserId).toBe(userId);
   expect(second?._id).toBe(userId);
-  expect(second?.name).toBe("Avery C.");
-  expect(second?.email).toBe("avery.chen@example.com");
-  expect(second?.avatarUrl).toBe("https://cdn.example.com/avatars/avery.png");
+  expect(second?.name).toBe("John C.");
+  expect(second?.email).toBe("John.Smith@example.com");
+  expect(second?.avatarUrl).toBe("https://cdn.example.com/avatars/John.png");
 });
 
 test("getMe returns null for unauthenticated and user doc for authenticated", async () => {

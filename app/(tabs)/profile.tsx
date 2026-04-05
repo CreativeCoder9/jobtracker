@@ -512,6 +512,7 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     gap: 10,
+    maxWidth: 680,
   },
   kicker: {
     color: colors.secondary,
@@ -536,6 +537,7 @@ const styles = StyleSheet.create({
   },
   formCard: {
     gap: 18,
+    maxWidth: 680,
   },
   nameRow: {
     flexDirection: "row",
@@ -611,7 +613,7 @@ const styles = StyleSheet.create({
   roleSelectionRow: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
+    gap: 16,
   },
   roleSelectedBadge: {
     backgroundColor: colors.primary,

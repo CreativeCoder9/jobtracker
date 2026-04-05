@@ -137,7 +137,7 @@ export default function SignUpScreen() {
                       <TextInput
                         autoCapitalize="words"
                         onChangeText={setFirstName}
-                        placeholder="Avery"
+                        placeholder="John"
                         placeholderTextColor={colors.onSurfaceVariant}
                         style={styles.input}
                         value={firstName}
@@ -148,7 +148,7 @@ export default function SignUpScreen() {
                       <TextInput
                         autoCapitalize="words"
                         onChangeText={setLastName}
-                        placeholder="Chen"
+                        placeholder="Smith"
                         placeholderTextColor={colors.onSurfaceVariant}
                         style={styles.input}
                         value={lastName}

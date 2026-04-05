@@ -288,12 +288,13 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   discoverLink: {
+    alignSelf: "center",
     alignItems: "center",
     borderColor: "rgba(28,27,27,0.14)",
     borderRadius: 9999,
     borderWidth: 1,
     marginTop: 2,
-    paddingHorizontal: 16,
+    paddingHorizontal: 28,
     paddingVertical: 12,
   },
   discoverLinkPressed: {

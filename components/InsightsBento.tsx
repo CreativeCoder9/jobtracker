@@ -48,6 +48,7 @@ export function InsightsBento({ activeLeads, marketEdgePercent }: InsightsBentoP
 const styles = StyleSheet.create({
   grid: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
   },
   metricCard: {
@@ -57,6 +58,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flex: 1,
     minHeight: 128,
+    minWidth: 260,
     paddingHorizontal: 16,
     paddingVertical: 18,
   },

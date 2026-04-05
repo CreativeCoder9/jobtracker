@@ -118,6 +118,9 @@ export default function DiscoverScreen() {
             },
           ]}
           data={companies}
+          key={isDesktop ? "grid" : "list"}
+          numColumns={isDesktop ? 2 : 1}
+          columnWrapperStyle={isDesktop ? styles.columnWrapper : undefined}
           keyExtractor={(item) => item._id}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
@@ -205,6 +208,9 @@ const styles = StyleSheet.create({
     width: "100%",
     gap: 12,
     paddingHorizontal: 20,
+  },
+  columnWrapper: {
+    gap: 12,
   },
   headerBlock: {
     gap: 14,
