@@ -22,6 +22,7 @@ JobTracker is a mobile-first app where users:
 - Root providers/layout: `app/_layout.tsx`
 - Auth routes: `app/(auth)/...`
 - Main tabs: `app/(tabs)/index.tsx`, `discover.tsx`, `profile.tsx`
+- Desktop navigation uses `components/ui/DesktopSidebar.tsx`, with the app version label pinned at the bottom of the sidebar.
 - `/home` and `app/(tabs)/home.tsx` were removed; use `/(tabs)` as the dashboard entry route.
 - Job details: `app/job/[id].tsx`
 - Company relevant-jobs view: `app/company/[id].tsx`
@@ -46,7 +47,7 @@ JobTracker is a mobile-first app where users:
 - For guests, dashboard content is replaced with product-orientation content:
   - value proposition summary
   - core feature highlights
-  - simple 3-step get-started flow
+  - simple 3-step get-started flow styled as numbered step cards
   - CTA to sign in and CTA to explore Discover
 - Signed-in users continue to use the onboarding gate + full dashboard behavior.
 
@@ -95,7 +96,8 @@ JobTracker is a mobile-first app where users:
 4. For signed-in users, each company job is scored by relevance and only jobs with score `> 50` are shown.
 5. Section label is `Available Relevant Positions`.
 6. Each job card includes the same relevance percentage ring treatment used on dashboard alerts.
-7. If no matching jobs exist, an empty state explains that only profile-relevant roles are shown.
+7. If the user is signed out, an empty state prompts them to sign in to view relevant positions.
+8. If signed in and no matching jobs exist, an empty state explains that only profile-relevant roles are shown.
 
 ### Dashboard Insights Semantics
 

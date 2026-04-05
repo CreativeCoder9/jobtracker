@@ -185,8 +185,9 @@ const styles = StyleSheet.create({
         color: colors.surfaceContainerLowest,
     },
     footer: {
+        marginTop: "auto",
         paddingHorizontal: 4,
-        paddingTop: 16,
+        paddingTop: 12,
     },
     footerText: {
         color: colors.outline,

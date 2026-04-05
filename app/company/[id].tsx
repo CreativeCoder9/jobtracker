@@ -184,10 +184,33 @@ export default function CompanyJobsScreen() {
 
               {(companyJobs?.length ?? 0) === 0 ? (
                 <Card style={styles.emptyCard}>
-                  <Text style={styles.emptyTitle}>No one is tracking this company yet</Text>
-                  <Text style={styles.emptyBody}>
-                    No data available. Press the track button to view all the relevant job positions and be notified if new openings are found
-                  </Text>
+                  {!isSignedIn ? (
+                    <>
+                      <Text style={styles.emptyTitle}>Log in to view relevant jobs</Text>
+                      <Text style={styles.emptyBody}>
+                        Sign in to personalize your profile and see relevance-ranked positions for
+                        this company.
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => router.push("/(auth)/sign-in")}
+                        style={({ pressed }) => [
+                          styles.emptyAction,
+                          pressed && styles.trackButtonPressed,
+                        ]}
+                      >
+                        <Text style={styles.emptyActionLabel}>Sign in</Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.emptyTitle}>No one is tracking this company yet</Text>
+                      <Text style={styles.emptyBody}>
+                        No data available. Press the track button to view all the relevant job
+                        positions and be notified if new openings are found
+                      </Text>
+                    </>
+                  )}
                 </Card>
               ) : (
                 <View style={styles.listContent}>
@@ -458,6 +481,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     textAlign: "center",
+  },
+  emptyAction: {
+    alignItems: "center",
+    borderColor: "rgba(28,27,27,0.14)",
+    borderRadius: radius.full,
+    borderWidth: 1,
+    marginTop: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  emptyActionLabel: {
+    color: colors.secondary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
   },
   trackButtonPressed: {
     opacity: 0.9,

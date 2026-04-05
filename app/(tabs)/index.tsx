@@ -32,6 +32,21 @@ const DESKTOP_BREAKPOINT = 768;
 const MIN_TRACKED_COMPANIES_FOR_DASHBOARD = 1;
 const DASHBOARD_ONBOARDING_SKIP_SESSION_KEY_PREFIX = "dashboardOnboardingSkip";
 
+const GUEST_GET_STARTED_STEPS = [
+  {
+    title: "Sign in and complete profile",
+    body: "Set target role and preferences so relevance scoring can work for you.",
+  },
+  {
+    title: "Track companies",
+    body: "Follow companies from Discover to activate your dashboard and alerts.",
+  },
+  {
+    title: "Review matched opportunities",
+    body: "Open job cards to see relevance scores and why each role matches.",
+  },
+] as const;
+
 export default function DashboardScreen() {
   const { isLoaded, isSignedIn, sessionId } = useAuth();
   const { user, isLoading } = useCurrentUser();
@@ -205,19 +220,26 @@ export default function DashboardScreen() {
 
             <View style={styles.section}>
               <SectionTitle title="Get Started" />
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyTitle}>1. Sign in and complete profile</Text>
-                <Text style={styles.emptyBody}>
-                  Set target role and preferences so relevance scoring can work for you.
-                </Text>
-                <Text style={styles.emptyTitle}>2. Track companies</Text>
-                <Text style={styles.emptyBody}>
-                  Follow companies from Discover to activate your dashboard and alerts.
-                </Text>
-                <Text style={styles.emptyTitle}>3. Review matched opportunities</Text>
-                <Text style={styles.emptyBody}>
-                  Open job cards to see relevance scores and why each role matches.
-                </Text>
+              <View style={styles.guestSetupCard}>
+                <View style={styles.guestSetupList}>
+                  {GUEST_GET_STARTED_STEPS.map((step, index) => (
+                    <View
+                      key={step.title}
+                      style={[
+                        styles.guestSetupStep,
+                        index === GUEST_GET_STARTED_STEPS.length - 1 && styles.guestSetupStepLast,
+                      ]}
+                    >
+                      <View style={styles.guestSetupIndex}>
+                        <Text style={styles.guestSetupIndexLabel}>{index + 1}</Text>
+                      </View>
+                      <View style={styles.guestSetupCopy}>
+                        <Text style={styles.guestSetupTitle}>{step.title}</Text>
+                        <Text style={styles.guestSetupBody}>{step.body}</Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
               </View>
             </View>
           </ScrollView>
@@ -551,6 +573,60 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   guestFeatureBody: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  guestSetupCard: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.1)",
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+  },
+  guestSetupList: {
+    gap: 12,
+  },
+  guestSetupStep: {
+    alignItems: "flex-start",
+    borderBottomColor: "rgba(28,27,27,0.08)",
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    gap: 12,
+    paddingBottom: 12,
+  },
+  guestSetupStepLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
+  },
+  guestSetupIndex: {
+    alignItems: "center",
+    backgroundColor: "rgba(210,64,49,0.12)",
+    borderColor: "rgba(210,64,49,0.25)",
+    borderRadius: 9999,
+    borderWidth: 1,
+    height: 26,
+    justifyContent: "center",
+    marginTop: 1,
+    width: 26,
+  },
+  guestSetupIndexLabel: {
+    color: colors.primary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    letterSpacing: 0.2,
+  },
+  guestSetupCopy: {
+    flex: 1,
+    gap: 4,
+  },
+  guestSetupTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 15,
+  },
+  guestSetupBody: {
     color: colors.onSurfaceVariant,
     fontFamily: fonts.body,
     fontSize: 13,
