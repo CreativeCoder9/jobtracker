@@ -80,7 +80,7 @@ JobTracker is a mobile-first app where users:
 
 ### Custom Target Role Flow
 
-1. User searches for a role in Profile (`app/(tabs)/profile.tsx`).
+1. User types at least 3 characters in Profile role search (`app/(tabs)/profile.tsx`).
 2. If no existing role matches, user can add a custom role.
 3. `users.addCustomTargetRole` normalizes the label and dedupes against:
    - built-in roles in `convex/lib/roles.ts`

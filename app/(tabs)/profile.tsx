@@ -96,15 +96,23 @@ export default function ProfileScreen() {
     return targetRoles.find((role) => role.key === targetRoleKey)?.label ?? "";
   }, [targetRoles, targetRoleKey]);
 
+  const normalizedRoleQuery = roleQuery.trim().toLowerCase();
+  const hasReachedRoleSearchThreshold = normalizedRoleQuery.length >= 3;
+
   const filteredRoles = useMemo(() => {
-    const query = roleQuery.trim().toLowerCase();
-    if (!query) {
-      return targetRoles;
+    if (!hasReachedRoleSearchThreshold) {
+      return [];
     }
-    return targetRoles.filter((role) => role.label.toLowerCase().includes(query));
-  }, [targetRoles, roleQuery]);
+    return targetRoles.filter((role) =>
+      role.label.toLowerCase().includes(normalizedRoleQuery),
+    );
+  }, [hasReachedRoleSearchThreshold, normalizedRoleQuery, targetRoles]);
 
   const customRoleCandidate = useMemo(() => {
+    if (!hasReachedRoleSearchThreshold) {
+      return null;
+    }
+
     const trimmed = roleQuery.trim();
     if (!trimmed) {
       return null;
@@ -118,7 +126,7 @@ export default function ProfileScreen() {
     }
 
     return trimmed;
-  }, [roleQuery, targetRoles]);
+  }, [hasReachedRoleSearchThreshold, roleQuery, targetRoles]);
 
   const resetSaveState = () => {
     if (roleError) {
@@ -310,6 +318,11 @@ export default function ProfileScreen() {
                     value={roleQuery}
                   />
                   <View style={styles.roleOptions}>
+                    {!hasReachedRoleSearchThreshold ? (
+                      <Text style={styles.helperText}>
+                        Type at least 3 characters to search roles.
+                      </Text>
+                    ) : null}
                     {filteredRoles.slice(0, 8).map((role) => (
                       <Pressable
                         accessibilityRole="button"
@@ -331,7 +344,9 @@ export default function ProfileScreen() {
                     {targetRoles.length === 0 ? (
                       <Text style={styles.helperText}>Loading role options...</Text>
                     ) : null}
-                    {targetRoles.length > 0 && filteredRoles.length === 0 ? (
+                    {hasReachedRoleSearchThreshold &&
+                    targetRoles.length > 0 &&
+                    filteredRoles.length === 0 ? (
                       <Text style={styles.helperText}>No matching roles found.</Text>
                     ) : null}
                     {customRoleCandidate ? (
