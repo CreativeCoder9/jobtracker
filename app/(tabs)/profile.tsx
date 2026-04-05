@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -40,6 +41,8 @@ export default function ProfileScreen() {
 
   const { signOut } = useClerk();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
   const { user, isLoading } = useCurrentUser();
   const upsertUser = useMutation(api.users.upsertUser);
   const updateProfile = useMutation(api.users.updateProfile);
@@ -181,7 +184,11 @@ export default function ProfileScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            { paddingTop: insets.top + 88, paddingBottom: 24 },
+            {
+              paddingTop: isDesktop ? 32 : insets.top + 88,
+              paddingLeft: isDesktop ? 252 : 20,
+              paddingBottom: 24,
+            },
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -497,6 +504,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    alignSelf: "center",
+    maxWidth: 1024,
+    width: "100%",
     gap: 16,
     paddingHorizontal: 20,
   },

@@ -161,6 +161,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    alignSelf: "center",
+    maxWidth: 1024,
+    width: "100%",
     flex: 1,
     paddingHorizontal: 20,
   },

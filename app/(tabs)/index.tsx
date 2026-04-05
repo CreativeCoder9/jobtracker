@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { router } from "expo-router";
 import { useMemo } from "react";
+import { useWindowDimensions } from "react-native";
 import {
   FlatList,
   ScrollView,
@@ -25,9 +26,13 @@ function SectionTitle({ title }: { title: string }) {
   return <Text style={styles.sectionTitle}>{title}</Text>;
 }
 
+const DESKTOP_BREAKPOINT = 768;
+
 export default function DashboardScreen() {
   const { user } = useCurrentUser();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= DESKTOP_BREAKPOINT;
 
   const unreadAlerts = useQuery(api.jobAlerts.listMyUnreadAlerts) ?? [];
   const allAlerts = useQuery(api.jobAlerts.listMyAlerts) ?? [];
@@ -62,7 +67,11 @@ export default function DashboardScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            { paddingTop: insets.top + 88, paddingBottom: 24 },
+            {
+              paddingTop: isDesktop ? 32 : insets.top + 88,
+              paddingLeft: isDesktop ? 252 : 20,
+              paddingBottom: 24,
+            },
           ]}
           showsVerticalScrollIndicator={false}
         >
@@ -166,6 +175,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    alignSelf: "center",
+    maxWidth: 1024,
+    width: "100%",
     gap: 24,
     paddingHorizontal: 20,
   },

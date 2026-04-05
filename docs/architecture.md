@@ -68,3 +68,12 @@ JobTracker is a mobile-first app where users:
    - `jobs.listRelevantByCompanyForMe`
 4. Jobs are displayed with per-user relevance scores.
 5. If no relevant jobs exist, user is prompted to press `Track Company` to begin tracking/fill future data.
+
+### Dashboard Insights Semantics
+
+- `Insights` contains:
+  - `Active Leads`: unread alert count for the signed-in user.
+  - `Market Edge`: percentage of tracked companies that currently have at least one alert for the user.
+- Both metrics now include helper copy in the UI:
+  - `Active Leads`: explains it is the unread alert workload.
+  - `Market Edge`: explains it is tracked-company coverage for relevant opportunities.

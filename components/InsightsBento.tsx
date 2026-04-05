@@ -10,16 +10,18 @@ type InsightsBentoProps = {
 type MetricCardProps = {
   value: string;
   label: string;
+  helperText?: string;
   tone?: "warm" | "cool";
 };
 
-function MetricCard({ value, label, tone = "warm" }: MetricCardProps) {
+function MetricCard({ value, label, helperText, tone = "warm" }: MetricCardProps) {
   const valueStyle = tone === "cool" ? styles.valueCool : styles.valueWarm;
 
   return (
     <View style={styles.metricCard}>
       <Text style={[styles.metricValue, valueStyle]}>{value}</Text>
       <Text style={styles.metricLabel}>{label}</Text>
+      {helperText ? <Text style={styles.metricHelper}>{helperText}</Text> : null}
     </View>
   );
 }
@@ -27,10 +29,16 @@ function MetricCard({ value, label, tone = "warm" }: MetricCardProps) {
 export function InsightsBento({ activeLeads, marketEdgePercent }: InsightsBentoProps) {
   return (
     <View style={styles.grid}>
-      <MetricCard label="Active Leads" value={`${activeLeads}`} tone="warm" />
+      <MetricCard
+        label="Active Leads"
+        value={`${activeLeads}`}
+        helperText="Counts your unread job alerts that still need your attention."
+        tone="warm"
+      />
       <MetricCard
         label="Market Edge"
         value={`${Math.max(0, Math.min(100, marketEdgePercent))}%`}
+        helperText="Share of your tracked companies are sending relevant alerts."
         tone="cool"
       />
     </View>
@@ -72,5 +80,12 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
     marginTop: 10,
     textTransform: "uppercase",
+  },
+  metricHelper: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 6,
   },
 });

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { BlurView } from "expo-blur";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, fonts } from "../../constants/theme";
@@ -12,6 +12,11 @@ type GlassHeaderProps = {
 
 export function GlassHeader({ title, right }: GlassHeaderProps) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+
+  if (width >= 768) {
+    return null;
+  }
 
   return (
     <View style={[styles.wrapper, { paddingTop: insets.top }]}>
@@ -44,6 +49,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.8)",
   },
   row: {
+    alignSelf: "center",
+    maxWidth: 1024,
+    width: "100%",
     alignItems: "center",
     flexDirection: "row",
     height: 64,

@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,6 +21,8 @@ import { colors, fonts, radius } from "../../constants/theme";
 
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
   const params = useLocalSearchParams<{ companyId?: string }>();
 
   const [searchInput, setSearchInput] = useState("");
@@ -108,7 +111,11 @@ export default function DiscoverScreen() {
         <FlatList
           contentContainerStyle={[
             styles.content,
-            { paddingTop: insets.top + 88, paddingBottom: 28 },
+            {
+              paddingTop: isDesktop ? 32 : insets.top + 88,
+              paddingLeft: isDesktop ? 252 : 20,
+              paddingBottom: 28,
+            },
           ]}
           data={companies}
           keyExtractor={(item) => item._id}
@@ -193,6 +200,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    alignSelf: "center",
+    maxWidth: 1024,
+    width: "100%",
     gap: 12,
     paddingHorizontal: 20,
   },

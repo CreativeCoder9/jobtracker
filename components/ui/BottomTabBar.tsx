@@ -58,6 +58,9 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   inner: {
+    alignSelf: "center",
+    maxWidth: 1024,
+    width: "100%",
     flexDirection: "row",
     justifyContent: "space-between",
   },
