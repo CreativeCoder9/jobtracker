@@ -201,3 +201,21 @@ When tuning alert card spacing or widths:
 
 1. Keep desktop styles scoped to the desktop branch (`isDesktop`) in `app/(tabs)/index.tsx`.
 2. Do not apply desktop grid item width to mobile, or cards can become cramped on narrow screens.
+
+## 15) Tabs Must Be Auth-Gated at Layout Level
+
+Symptom:
+
+- Signed-out users can still open `/(tabs)/discover` or `/(tabs)/profile` by direct route.
+
+Cause:
+
+- `app/(tabs)/_layout.tsx` renders the tab navigator without checking auth state.
+
+Fix:
+
+- Add a Clerk auth guard in `app/(tabs)/_layout.tsx`:
+  - wait for `isLoaded`
+  - redirect to `/(auth)/sign-in` when `!isSignedIn`
+
+This protects all tab routes (dashboard, discover, profile) from direct URL access while signed out.

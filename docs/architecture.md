@@ -21,6 +21,7 @@ JobTracker is a mobile-first app where users:
 - Root providers/layout: `app/_layout.tsx`
 - Auth routes: `app/(auth)/...`
 - Main tabs: `app/(tabs)/index.tsx`, `discover.tsx`, `profile.tsx`
+- `/home` and `app/(tabs)/home.tsx` were removed; use `/(tabs)` as the dashboard entry route.
 - Job details: `app/job/[id].tsx`
 - Company relevant-jobs view: `app/company/[id].tsx`
 - Saved jobs in profile navigate to job details (`/job/[id]`) from `app/(tabs)/profile.tsx`.
