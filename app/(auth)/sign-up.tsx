@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -21,6 +22,8 @@ type SignUpStage = "register" | "verify";
 
 export default function SignUpScreen() {
   const { isLoaded, signUp, setActive } = useSignUp();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 1024;
   const [stage, setStage] = useState<SignUpStage>("register");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -117,114 +120,118 @@ export default function SignUpScreen() {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={styles.keyboardView}
         >
-          <View style={styles.container}>
-            <View style={styles.header}>
-              <Text style={styles.eyebrow}>Kinetic Career Stack</Text>
-              <Text style={styles.title}>{stage === "register" ? "Sign Up" : "Verify Email"}</Text>
-              <Text style={styles.subtitle}>
-                {stage === "register"
-                  ? "Create your account to start tracking companies and relevant job drops."
-                  : "Enter the 6-digit code we sent to your inbox to activate your account."}
-              </Text>
-            </View>
+          <View style={[styles.container, isDesktop && styles.containerDesktop]}>
+            <View style={[styles.contentWrap, isDesktop && styles.contentWrapDesktop]}>
+              <View style={[styles.header, isDesktop && styles.headerDesktop]}>
+                <Text style={styles.eyebrow}>Kinetic Career Stack</Text>
+                <Text style={styles.title}>{stage === "register" ? "Sign Up" : "Verify Email"}</Text>
+                <Text style={styles.subtitle}>
+                  {stage === "register"
+                    ? "Create your account to start tracking companies and relevant job drops."
+                    : "Enter the 6-digit code we sent to your inbox to activate your account."}
+                </Text>
+              </View>
 
-            <Card style={styles.card}>
-              {stage === "register" ? (
-                <>
-                  <View style={styles.nameRow}>
-                    <View style={[styles.fieldGroup, styles.nameField]}>
-                      <Text style={styles.label}>First Name</Text>
-                      <TextInput
-                        autoCapitalize="words"
-                        onChangeText={setFirstName}
-                        placeholder="John"
-                        placeholderTextColor={colors.onSurfaceVariant}
-                        style={styles.input}
-                        value={firstName}
+              <View style={[styles.formColumn, isDesktop && styles.formColumnDesktop]}>
+                <Card style={[styles.card, isDesktop && styles.cardDesktop]}>
+                  {stage === "register" ? (
+                    <>
+                      <View style={styles.nameRow}>
+                        <View style={[styles.fieldGroup, styles.nameField]}>
+                          <Text style={styles.label}>First Name</Text>
+                          <TextInput
+                            autoCapitalize="words"
+                            onChangeText={setFirstName}
+                            placeholder="John"
+                            placeholderTextColor={colors.onSurfaceVariant}
+                            style={styles.input}
+                            value={firstName}
+                          />
+                        </View>
+                        <View style={[styles.fieldGroup, styles.nameField]}>
+                          <Text style={styles.label}>Last Name</Text>
+                          <TextInput
+                            autoCapitalize="words"
+                            onChangeText={setLastName}
+                            placeholder="Smith"
+                            placeholderTextColor={colors.onSurfaceVariant}
+                            style={styles.input}
+                            value={lastName}
+                          />
+                        </View>
+                      </View>
+                      <View style={styles.fieldGroup}>
+                        <Text style={styles.label}>Email</Text>
+                        <TextInput
+                          autoCapitalize="none"
+                          autoComplete="email"
+                          keyboardType="email-address"
+                          onChangeText={setEmailAddress}
+                          placeholder="you@company.com"
+                          placeholderTextColor={colors.onSurfaceVariant}
+                          style={styles.input}
+                          value={emailAddress}
+                        />
+                      </View>
+                      <View style={styles.fieldGroup}>
+                        <Text style={styles.label}>Password</Text>
+                        <TextInput
+                          autoCapitalize="none"
+                          onChangeText={setPassword}
+                          onSubmitEditing={handleSignUp}
+                          placeholder="Minimum 8 characters"
+                          placeholderTextColor={colors.onSurfaceVariant}
+                          secureTextEntry
+                          style={styles.input}
+                          value={password}
+                        />
+                      </View>
+                      {error ? <Text style={styles.error}>{error}</Text> : null}
+                      <View nativeID="clerk-captcha" />
+                      <Button
+                        disabled={isSubmitting}
+                        label={isSubmitting ? "Creating..." : "Create Account"}
+                        onPress={handleSignUp}
                       />
-                    </View>
-                    <View style={[styles.fieldGroup, styles.nameField]}>
-                      <Text style={styles.label}>Last Name</Text>
-                      <TextInput
-                        autoCapitalize="words"
-                        onChangeText={setLastName}
-                        placeholder="Smith"
-                        placeholderTextColor={colors.onSurfaceVariant}
-                        style={styles.input}
-                        value={lastName}
+                    </>
+                  ) : (
+                    <>
+                      <View style={styles.fieldGroup}>
+                        <Text style={styles.label}>Verification Code</Text>
+                        <TextInput
+                          keyboardType="number-pad"
+                          maxLength={6}
+                          onChangeText={setCode}
+                          onSubmitEditing={handleVerify}
+                          placeholder="123456"
+                          placeholderTextColor={colors.onSurfaceVariant}
+                          style={styles.input}
+                          value={code}
+                        />
+                      </View>
+                      {error ? <Text style={styles.error}>{error}</Text> : null}
+                      <View nativeID="clerk-captcha" />
+                      <Button
+                        disabled={isSubmitting}
+                        label={isSubmitting ? "Verifying..." : "Verify Email"}
+                        onPress={handleVerify}
                       />
-                    </View>
-                  </View>
-                  <View style={styles.fieldGroup}>
-                    <Text style={styles.label}>Email</Text>
-                    <TextInput
-                      autoCapitalize="none"
-                      autoComplete="email"
-                      keyboardType="email-address"
-                      onChangeText={setEmailAddress}
-                      placeholder="you@company.com"
-                      placeholderTextColor={colors.onSurfaceVariant}
-                      style={styles.input}
-                      value={emailAddress}
-                    />
-                  </View>
-                  <View style={styles.fieldGroup}>
-                    <Text style={styles.label}>Password</Text>
-                    <TextInput
-                      autoCapitalize="none"
-                      onChangeText={setPassword}
-                      onSubmitEditing={handleSignUp}
-                      placeholder="Minimum 8 characters"
-                      placeholderTextColor={colors.onSurfaceVariant}
-                      secureTextEntry
-                      style={styles.input}
-                      value={password}
-                    />
-                  </View>
-                  {error ? <Text style={styles.error}>{error}</Text> : null}
-                  <View nativeID="clerk-captcha" />
-                  <Button
-                    disabled={isSubmitting}
-                    label={isSubmitting ? "Creating..." : "Create Account"}
-                    onPress={handleSignUp}
-                  />
-                </>
-              ) : (
-                <>
-                  <View style={styles.fieldGroup}>
-                    <Text style={styles.label}>Verification Code</Text>
-                    <TextInput
-                      keyboardType="number-pad"
-                      maxLength={6}
-                      onChangeText={setCode}
-                      onSubmitEditing={handleVerify}
-                      placeholder="123456"
-                      placeholderTextColor={colors.onSurfaceVariant}
-                      style={styles.input}
-                      value={code}
-                    />
-                  </View>
-                  {error ? <Text style={styles.error}>{error}</Text> : null}
-                  <View nativeID="clerk-captcha" />
-                  <Button
-                    disabled={isSubmitting}
-                    label={isSubmitting ? "Verifying..." : "Verify Email"}
-                    onPress={handleVerify}
-                  />
-                  <Pressable onPress={handleResendCode} style={{ alignItems: "center", marginTop: 12 }}>
-                    <Text style={styles.footerLink}>Resend Code</Text>
-                  </Pressable>
-                </>
-              )}
-            </Card>
+                      <Pressable onPress={handleResendCode} style={{ alignItems: "center", marginTop: 12 }}>
+                        <Text style={styles.footerLink}>Resend Code</Text>
+                      </Pressable>
+                    </>
+                  )}
+                </Card>
 
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>Already have an account?</Text>
-              <Link asChild href="/(auth)/sign-in">
-                <Pressable>
-                  <Text style={styles.footerLink}>Sign in</Text>
-                </Pressable>
-              </Link>
+                <View style={[styles.footer, isDesktop && styles.footerDesktop]}>
+                  <Text style={styles.footerText}>Already have an account?</Text>
+                  <Link asChild href="/(auth)/sign-in">
+                    <Pressable>
+                      <Text style={styles.footerLink}>Sign in</Text>
+                    </Pressable>
+                  </Link>
+                </View>
+              </View>
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -246,8 +253,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 24,
   },
+  containerDesktop: {
+    alignItems: "center",
+    paddingHorizontal: 32,
+  },
+  contentWrap: {
+    width: "100%",
+  },
+  contentWrapDesktop: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 40,
+    justifyContent: "space-between",
+    maxWidth: 1080,
+  },
   header: {
     marginBottom: 24,
+  },
+  headerDesktop: {
+    flex: 1,
+    marginBottom: 0,
+    maxWidth: 440,
   },
   eyebrow: {
     color: colors.secondary,
@@ -274,6 +300,16 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: 16,
+  },
+  cardDesktop: {
+    maxWidth: 520,
+    width: "100%",
+  },
+  formColumn: {
+    width: "100%",
+  },
+  formColumnDesktop: {
+    maxWidth: 520,
   },
   nameRow: {
     flexDirection: "row",
@@ -315,6 +351,9 @@ const styles = StyleSheet.create({
     gap: 8,
     justifyContent: "center",
     marginTop: 20,
+  },
+  footerDesktop: {
+    marginTop: 24,
   },
   footerText: {
     color: colors.onSurfaceVariant,

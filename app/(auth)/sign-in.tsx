@@ -1,6 +1,6 @@
 import { useSignIn } from "@clerk/clerk-expo";
 import { Link, router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,6 +21,8 @@ import { colors, fonts, radius } from "../../constants/theme";
 
 export default function SignInScreen() {
   const { isLoaded, signIn, setActive } = useSignIn();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 1024;
   const [emailAddress, setEmailAddress] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -73,62 +76,66 @@ export default function SignInScreen() {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={styles.keyboardView}
         >
-          <View style={styles.container}>
-            <View style={styles.header}>
-              <Text style={styles.eyebrow}>Welcome Back</Text>
-              <Text style={styles.title}>Sign In</Text>
-              <Text style={styles.subtitle}>Track dream companies and get role alerts that fit you.</Text>
-            </View>
-
-            <Card style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Email</Text>
-                <TextInput
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  keyboardType="email-address"
-                  onChangeText={setEmailAddress}
-                  placeholder="you@company.com"
-                  placeholderTextColor={colors.onSurfaceVariant}
-                  style={styles.input}
-                  value={emailAddress}
-                />
+          <View style={[styles.container, isDesktop && styles.containerDesktop]}>
+            <View style={[styles.contentWrap, isDesktop && styles.contentWrapDesktop]}>
+              <View style={[styles.header, isDesktop && styles.headerDesktop]}>
+                <Text style={styles.eyebrow}>Welcome Back</Text>
+                <Text style={styles.title}>Sign In</Text>
+                <Text style={styles.subtitle}>Track dream companies and get role alerts that fit you.</Text>
               </View>
 
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Password</Text>
-                <TextInput
-                  autoCapitalize="none"
-                  onChangeText={setPassword}
-                  onSubmitEditing={handleSignIn}
-                  placeholder="Minimum 8 characters"
-                  placeholderTextColor={colors.onSurfaceVariant}
-                  secureTextEntry
-                  style={styles.input}
-                  value={password}
-                />
-              </View>
+              <View style={[styles.formColumn, isDesktop && styles.formColumnDesktop]}>
+                <Card style={[styles.card, isDesktop && styles.cardDesktop]}>
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.label}>Email</Text>
+                    <TextInput
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      keyboardType="email-address"
+                      onChangeText={setEmailAddress}
+                      placeholder="you@company.com"
+                      placeholderTextColor={colors.onSurfaceVariant}
+                      style={styles.input}
+                      value={emailAddress}
+                    />
+                  </View>
 
-              {error ? <Text style={styles.error}>{error}</Text> : null}
-              <View nativeID="clerk-captcha" />
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.label}>Password</Text>
+                    <TextInput
+                      autoCapitalize="none"
+                      onChangeText={setPassword}
+                      onSubmitEditing={handleSignIn}
+                      placeholder="Minimum 8 characters"
+                      placeholderTextColor={colors.onSurfaceVariant}
+                      secureTextEntry
+                      style={styles.input}
+                      value={password}
+                    />
+                  </View>
 
-              <Button disabled={isSubmitting} label={isSubmitting ? "Signing In..." : "Sign In"} onPress={handleSignIn} />
+                  {error ? <Text style={styles.error}>{error}</Text> : null}
+                  <View nativeID="clerk-captcha" />
 
-              {!isLoaded ? (
-                <View style={styles.loadingRow}>
-                  <ActivityIndicator size="small" color={colors.secondary} />
-                  <Text style={styles.loadingLabel}>Preparing secure session</Text>
+                  <Button disabled={isSubmitting} label={isSubmitting ? "Signing In..." : "Sign In"} onPress={handleSignIn} />
+
+                  {!isLoaded ? (
+                    <View style={styles.loadingRow}>
+                      <ActivityIndicator size="small" color={colors.secondary} />
+                      <Text style={styles.loadingLabel}>Preparing secure session</Text>
+                    </View>
+                  ) : null}
+                </Card>
+
+                <View style={[styles.footer, isDesktop && styles.footerDesktop]}>
+                  <Text style={styles.footerText}>New here?</Text>
+                  <Link asChild href="/(auth)/sign-up">
+                    <Pressable>
+                      <Text style={styles.footerLink}>Create an account</Text>
+                    </Pressable>
+                  </Link>
                 </View>
-              ) : null}
-            </Card>
-
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>New here?</Text>
-              <Link asChild href="/(auth)/sign-up">
-                <Pressable>
-                  <Text style={styles.footerLink}>Create an account</Text>
-                </Pressable>
-              </Link>
+              </View>
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -150,8 +157,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 24,
   },
+  containerDesktop: {
+    alignItems: "center",
+    paddingHorizontal: 32,
+  },
+  contentWrap: {
+    width: "100%",
+  },
+  contentWrapDesktop: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 40,
+    justifyContent: "space-between",
+    maxWidth: 1024,
+  },
   header: {
     marginBottom: 24,
+  },
+  headerDesktop: {
+    flex: 1,
+    marginBottom: 0,
+    maxWidth: 420,
   },
   eyebrow: {
     color: colors.secondary,
@@ -178,6 +204,16 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: 16,
+  },
+  cardDesktop: {
+    maxWidth: 460,
+    width: "100%",
+  },
+  formColumn: {
+    width: "100%",
+  },
+  formColumnDesktop: {
+    maxWidth: 460,
   },
   fieldGroup: {
     gap: 8,
@@ -223,6 +259,9 @@ const styles = StyleSheet.create({
     gap: 8,
     justifyContent: "center",
     marginTop: 20,
+  },
+  footerDesktop: {
+    marginTop: 24,
   },
   footerText: {
     color: colors.onSurfaceVariant,

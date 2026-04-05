@@ -136,3 +136,19 @@ Fix:
   - `flexBasis: "48%"`
   - `flexGrow: 1`
   - a smaller `minWidth` (currently `140`) so cards can fit side-by-side on common mobile widths.
+
+## 11) Auth Layout Changes Must Be Desktop-Only
+
+Symptom:
+
+- Sign-in/sign-up mobile spacing or form flow changes unexpectedly after desktop tuning.
+
+Cause:
+
+- Desktop layout styles were applied directly to shared base styles instead of conditional desktop branches.
+
+Fix:
+
+- In `app/(auth)/sign-in.tsx` and `app/(auth)/sign-up.tsx`, gate desktop presentation with `isDesktop`.
+- Keep mobile base styles unchanged; apply desktop changes through conditional style arrays only.
+- Keep auth footer links (`New here?` / `Already have an account?`) inside the desktop form column so they center under the form card instead of the full page width.
