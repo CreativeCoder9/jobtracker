@@ -404,7 +404,7 @@ export const ctaGradient = ["#d24031", "#af271c"] as const;
 ### Dashboard (`app/(tabs)/index.tsx`)
 - `GlassHeader` — fixed top bar
 - `GridSurface` — wrapping scroll view background
-- Status label + "Dream Board" headline
+- Status label + "JobTracker AI" headline
 - `useQuery(api.jobAlerts.listMyUnreadAlerts)` → `JobAlertCard` list (max 5)
 - `useQuery(api.trackedCompanies.listTrackedByMe)` → `TrackedCompanyChip` horizontal scroll
 - `useQuery(api.jobAlerts.getAlertCounts)` → `InsightsBento` (unread count + market edge %)

@@ -125,7 +125,7 @@ The app uses a **bottom tab bar** with three tabs:
 
 | Tab | Icon | Screen |
 |---|---|---|
-| Dashboard | `dashboard` | Dream Board (home feed) |
+| Dashboard | `dashboard` | JobTracker AI (home feed) |
 | Discover | `search` | Company discovery & search |
 | Profile | `person` | Target roles setup + settings |
 
@@ -133,7 +133,7 @@ The active tab uses the primary orange pill style. Job Details is a stack screen
 
 ### Screen Inventory
 1. **Splash / Auth** — Sign-in / Sign-up (not in mockups; standard Expo auth flow)
-2. **Dashboard** — Dream Board (see mockup: `mockups/dashboard/`)
+2. **Dashboard** — JobTracker AI (see mockup: `mockups/dashboard/`)
 3. **Discover** — Company Discovery (see mockup: `mockups/discover_companies/`)
 4. **Profile / Target Roles** — Define Your Target Roles (see mockup: `mockups/set_target_jobs/`)
 5. **Job Detail** — Full job listing view (see mockup: `mockups/job_details/`)

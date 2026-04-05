@@ -34,16 +34,16 @@ const DASHBOARD_ONBOARDING_SKIP_SESSION_KEY_PREFIX = "dashboardOnboardingSkip";
 
 const GUEST_GET_STARTED_STEPS = [
   {
-    title: "Sign in and complete profile",
-    body: "Set target role and preferences so relevance scoring can work for you.",
+    title: "Set your dream role profile",
+    body: "Sign in and tell the AI agent your role, skills, level, and location preferences.",
   },
   {
-    title: "Track companies",
-    body: "Follow companies from Discover to activate your dashboard and alerts.",
+    title: "Activate company tracking",
+    body: "Track companies you care about so JobTracker AI can monitor their job pages for you.",
   },
   {
-    title: "Review matched opportunities",
-    body: "Open job cards to see relevance scores and why each role matches.",
+    title: "Review AI-ranked matches",
+    body: "Get dream-job alerts with relevance scores and clear match reasons.",
   },
 ] as const;
 
@@ -102,12 +102,12 @@ export default function DashboardScreen() {
 
   const hasUpdatedProfile = Boolean(
     user?.targetRoleKey?.trim() ||
-      user?.targetJobTitle?.trim() ||
-      user?.positionLevel ||
-      (user?.skills?.length ?? 0) > 0 ||
-      user?.degree?.trim() ||
-      user?.locationCity?.trim() ||
-      user?.locationCountry?.trim(),
+    user?.targetJobTitle?.trim() ||
+    user?.positionLevel ||
+    (user?.skills?.length ?? 0) > 0 ||
+    user?.degree?.trim() ||
+    user?.locationCity?.trim() ||
+    user?.locationCountry?.trim(),
   );
 
   const hasMetAllOnboardingConditions =
@@ -147,7 +147,7 @@ export default function DashboardScreen() {
   if (!isSignedIn) {
     return (
       <View style={styles.screen}>
-        <GlassHeader title="Dream Board" />
+        <GlassHeader title="JobTracker AI" />
         <GridSurface>
           <ScrollView
             contentContainerStyle={[
@@ -162,10 +162,10 @@ export default function DashboardScreen() {
           >
             <View style={styles.onboardingCard}>
               <Text style={styles.kicker}>Welcome</Text>
-              <Text style={styles.heroTitle}>Track smarter, not harder.</Text>
+              <Text style={styles.heroTitle}>Hunt for dream jobs with AI</Text>
               <Text style={styles.heroBody}>
-                JobTracker finds new roles at companies you care about, scores each role against
-                your profile, and highlights what is most relevant first.
+                JobTracker AI continuously watches the companies you care about, filters openings
+                against your profile, and surfaces the highest-fit roles first.
               </Text>
               <View style={styles.guestCtaRow}>
                 <Pressable
@@ -176,7 +176,7 @@ export default function DashboardScreen() {
                     pressed && styles.discoverLinkPressed,
                   ]}
                 >
-                  <Text style={styles.guestPrimaryActionLabel}>Sign in to personalize</Text>
+                  <Text style={styles.guestPrimaryActionLabel}>Launch my AI tracker</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -192,27 +192,24 @@ export default function DashboardScreen() {
             </View>
 
             <View style={styles.section}>
-              <SectionTitle title="How It Helps" />
+              <SectionTitle title="How The AI Agent Helps" />
               <View style={styles.guestFeatureList}>
                 <View style={styles.guestFeatureCard}>
-                  <Text style={styles.guestFeatureTitle}>Personalized matching</Text>
+                  <Text style={styles.guestFeatureTitle}>Always-on monitoring</Text>
                   <Text style={styles.guestFeatureBody}>
-                    Relevance scoring uses your role, skills, level, degree, and location
-                    preferences.
+                    It keeps checking tracked company career pages so you don't miss new roles.
                   </Text>
                 </View>
                 <View style={styles.guestFeatureCard}>
-                  <Text style={styles.guestFeatureTitle}>Signal over noise</Text>
+                  <Text style={styles.guestFeatureTitle}>Dream-job prioritization</Text>
                   <Text style={styles.guestFeatureBody}>
-                    You see high-fit roles first instead of scrolling through low-relevance
-                    postings.
+                    It ranks openings against your profile and pushes high-fit opportunities first.
                   </Text>
                 </View>
                 <View style={styles.guestFeatureCard}>
-                  <Text style={styles.guestFeatureTitle}>Actionable alerts</Text>
+                  <Text style={styles.guestFeatureTitle}>Action-ready alerts</Text>
                   <Text style={styles.guestFeatureBody}>
-                    Keep everything in one flow with job alerts, saved roles, and optional email
-                    notifications.
+                    You get matched alerts, save-worthy roles, and optional notifications in one flow.
                   </Text>
                 </View>
               </View>
@@ -254,7 +251,7 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.screen}>
-      <GlassHeader title="Dream Board" />
+      <GlassHeader title="JobTracker AI" />
       <GridSurface>
         <ScrollView
           contentContainerStyle={[
@@ -281,7 +278,7 @@ export default function DashboardScreen() {
               <Text style={styles.heroTitle}>Complete onboarding to unlock your dashboard.</Text>
               <Text style={styles.heroBody}>
                 Finish your profile and track at least {MIN_TRACKED_COMPANIES_FOR_DASHBOARD} companies
-                to start seeing alerts, insights, and your full dream board.
+                to start seeing alerts, insights, and your full JobTracker AI.
               </Text>
 
               <View style={styles.onboardingChecklist}>
@@ -346,96 +343,96 @@ export default function DashboardScreen() {
             </View>
           ) : (
             <>
-          <View style={styles.hero}>
-            <Text style={styles.kicker}>Dashboard Status</Text>
-            <Text style={styles.heroTitle}>Welcome back, {welcomeName}.</Text>
-            <Text style={styles.heroBody}>
-              Your dream-board refreshes automatically when relevant roles are added.
-            </Text>
-            <View style={styles.targetRoleRow}>
-              <Text style={styles.targetRoleCaption}>Target Role</Text>
-              {targetRoleLabel ? (
-                <View style={styles.targetRoleBadge}>
-                  <Text style={styles.targetRoleBadgeLabel}>{targetRoleLabel}</Text>
+              <View style={styles.hero}>
+                <Text style={styles.kicker}>Dashboard Status</Text>
+                <Text style={styles.heroTitle}>Welcome back, {welcomeName}.</Text>
+                <Text style={styles.heroBody}>
+                  Your dream-board refreshes automatically when relevant roles are added.
+                </Text>
+                <View style={styles.targetRoleRow}>
+                  <Text style={styles.targetRoleCaption}>Target Role</Text>
+                  {targetRoleLabel ? (
+                    <View style={styles.targetRoleBadge}>
+                      <Text style={styles.targetRoleBadgeLabel}>{targetRoleLabel}</Text>
+                    </View>
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => router.navigate("/(tabs)/profile")}
+                      style={({ pressed }) => [
+                        styles.targetRoleMissingLink,
+                        pressed && styles.discoverLinkPressed,
+                      ]}
+                    >
+                      <Text style={styles.targetRoleMissingLinkLabel}>Set target role</Text>
+                    </Pressable>
+                  )}
                 </View>
-              ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.navigate("/(tabs)/profile")}
-                  style={({ pressed }) => [
-                    styles.targetRoleMissingLink,
-                    pressed && styles.discoverLinkPressed,
-                  ]}
-                >
-                  <Text style={styles.targetRoleMissingLinkLabel}>Set target role</Text>
-                </Pressable>
-              )}
-            </View>
-          </View>
-
-          <View style={styles.section}>
-            <SectionTitle title="Highly Relevant Alerts" />
-            {unreadAlerts.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyTitle}>No unread alerts right now</Text>
-                <Text style={styles.emptyBody}>
-                  Track more companies in Discover to grow your alert feed.
-                </Text>
               </View>
-            ) : (
-              <View style={[styles.alertList, isDesktop && styles.alertListDesktop]}>
-                {unreadAlerts.map((alert) => (
-                  <View key={alert._id} style={isDesktop ? styles.alertItemDesktop : undefined}>
-                    <JobAlertCard alert={alert} onPress={onAlertPress} />
+
+              <View style={styles.section}>
+                <SectionTitle title="Highly Relevant Alerts" />
+                {unreadAlerts.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <Text style={styles.emptyTitle}>No unread alerts right now</Text>
+                    <Text style={styles.emptyBody}>
+                      Track more companies in Discover to grow your alert feed.
+                    </Text>
                   </View>
-                ))}
+                ) : (
+                  <View style={[styles.alertList, isDesktop && styles.alertListDesktop]}>
+                    {unreadAlerts.map((alert) => (
+                      <View key={alert._id} style={isDesktop ? styles.alertItemDesktop : undefined}>
+                        <JobAlertCard alert={alert} onPress={onAlertPress} />
+                      </View>
+                    ))}
+                  </View>
+                )}
               </View>
-            )}
-          </View>
 
-          <View style={styles.section}>
-            <SectionTitle title="Tracked Companies" />
-            {trackedCompanies.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyTitle}>No tracked companies yet</Text>
-                <Text style={styles.emptyBody}>
-                  Start following companies from Discover to build your board.
-                </Text>
-              </View>
-            ) : (
-              <FlatList
-                contentContainerStyle={styles.trackedList}
-                data={trackedCompanies}
-                horizontal
-                keyExtractor={(item) => item._id}
-                renderItem={({ item }) => (
-                  <TrackedCompanyChip
-                    company={item}
-                    onPress={(companyId) =>
-                      router.navigate(`/(tabs)/discover?companyId=${companyId}` as never)
-                    }
+              <View style={styles.section}>
+                <SectionTitle title="Tracked Companies" />
+                {trackedCompanies.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <Text style={styles.emptyTitle}>No tracked companies yet</Text>
+                    <Text style={styles.emptyBody}>
+                      Start following companies from Discover to build your board.
+                    </Text>
+                  </View>
+                ) : (
+                  <FlatList
+                    contentContainerStyle={styles.trackedList}
+                    data={trackedCompanies}
+                    horizontal
+                    keyExtractor={(item) => item._id}
+                    renderItem={({ item }) => (
+                      <TrackedCompanyChip
+                        company={item}
+                        onPress={(companyId) =>
+                          router.navigate(`/(tabs)/discover?companyId=${companyId}` as never)
+                        }
+                      />
+                    )}
+                    showsHorizontalScrollIndicator={false}
                   />
                 )}
-                showsHorizontalScrollIndicator={false}
-              />
-            )}
-          </View>
+              </View>
 
-          <View style={styles.section}>
-            <SectionTitle title="Insights" />
-            <InsightsBento
-              activeLeads={alertCounts.unread}
-              marketEdgePercent={marketEdgePercent}
-            />
-          </View>
+              <View style={styles.section}>
+                <SectionTitle title="Insights" />
+                <InsightsBento
+                  activeLeads={alertCounts.unread}
+                  marketEdgePercent={marketEdgePercent}
+                />
+              </View>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.navigate("/(tabs)/discover")}
-            style={({ pressed }) => [styles.discoverLink, pressed && styles.discoverLinkPressed]}
-          >
-            <Text style={styles.discoverLinkLabel}>Discover More Companies</Text>
-          </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.navigate("/(tabs)/discover")}
+                style={({ pressed }) => [styles.discoverLink, pressed && styles.discoverLinkPressed]}
+              >
+                <Text style={styles.discoverLinkLabel}>Discover More Companies</Text>
+              </Pressable>
             </>
           )}
         </ScrollView>

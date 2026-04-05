@@ -89,6 +89,10 @@ export default function SignUpScreen() {
 
       if (result.status === "complete") {
         await setActive({ session: result.createdSessionId });
+        if (Platform.OS === "web" && typeof window !== "undefined") {
+          window.location.assign("/");
+          return;
+        }
         router.replace("/(tabs)");
       } else {
         setError("Verification is incomplete. Please try again.");

@@ -57,6 +57,10 @@ export default function SignInScreen() {
 
       if (result.status === "complete") {
         await setActive({ session: result.createdSessionId });
+        if (Platform.OS === "web" && typeof window !== "undefined") {
+          window.location.assign("/");
+          return;
+        }
         router.replace("/(tabs)");
       } else {
         setError("Sign-in requires additional steps. Please try again.");

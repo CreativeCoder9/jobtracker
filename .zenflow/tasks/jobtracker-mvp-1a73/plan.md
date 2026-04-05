@@ -187,7 +187,7 @@ Verification: Navigate between all three tabs; `npx tsc --noEmit`.
 ### [x] Step 8: Dashboard Screen
 <!-- chat-id: b23a9f52-ff47-4a00-a377-8008828b56bd -->
 
-Implement the Dream Board / Dashboard screen with all its sub-components.
+Implement the JobTracker AI / Dashboard screen with all its sub-components.
 
 **`components/JobAlertCard.tsx`**
 - Displays: company logo (`Image`), company name, job title, relevance score as percentage ring (react-native-svg `Circle` with `strokeDasharray`), "New" badge when `isRead === false`, relative time.
@@ -201,7 +201,7 @@ Implement the Dream Board / Dashboard screen with all its sub-components.
 - 2-column bento grid showing: "Active Leads" (unread alert count) and "Market Edge" (percentage of tracked companies with ≥ 1 relevant open role, computed client-side from alert + company data).
 
 **`app/(tabs)/index.tsx`** (Dashboard screen)
-- `GlassHeader` with "Dream Board" title.
+- `GlassHeader` with "JobTracker AI" title.
 - `GridSurface` scroll background.
 - Welcome / status label using `useCurrentUser`.
 - "Highly Relevant Alerts" section: `useQuery(api.jobAlerts.listMyUnreadAlerts)` → `JobAlertCard` list (max 5).
