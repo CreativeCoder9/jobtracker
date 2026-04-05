@@ -82,6 +82,20 @@ Key indexes:
 - `by_user`
 - `by_user_and_job`
 
+### `targetRoles`
+
+Shared custom target-role options created by users:
+
+- `key` (normalized key used in `users.targetRoleKey`)
+- `label` (display label shown in role pickers)
+- `normalizedLabel` (dedupe key for uniqueness checks)
+- `createdByUserId`
+
+Key indexes:
+
+- `by_key`
+- `by_normalized_label`
+
 ### `crawlOptimisation`
 
 Rows used by the crawl/request pipeline:
@@ -119,3 +133,4 @@ Key indexes:
 - This linkage enables reverse lookup from crawl result to impacted users.
 - `crawlKey` generation lives in `convex/lib/crawlKey.ts`.
 - `crawlQueue.crawlKey` links execution state back to `crawlOptimisation` and tracked-user fanout.
+- `users.targetRoleKey` can now point to either built-in roles from `convex/lib/roles.ts` or shared custom roles from `targetRoles`.

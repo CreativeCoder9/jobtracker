@@ -46,6 +46,7 @@ export default function ProfileScreen() {
   const { user, isLoading } = useCurrentUser();
   const upsertUser = useMutation(api.users.upsertUser);
   const updateProfile = useMutation(api.users.updateProfile);
+  const addCustomTargetRole = useMutation(api.users.addCustomTargetRole);
   const targetRolesQuery = useQuery(api.users.listTargetRoles);
   const targetRoles = useMemo(() => targetRolesQuery ?? [], [targetRolesQuery]);
   const savedJobs = useQuery(api.savedJobs.listMySaved) ?? [];
@@ -55,6 +56,8 @@ export default function ProfileScreen() {
   const [targetRoleKey, setTargetRoleKey] = useState("");
   const [roleQuery, setRoleQuery] = useState("");
   const [isRolePickerOpen, setIsRolePickerOpen] = useState(false);
+  const [isAddingRole, setIsAddingRole] = useState(false);
+  const [roleError, setRoleError] = useState<string | null>(null);
   const [skills, setSkills] = useState<string[]>([]);
   const [skillInput, setSkillInput] = useState("");
   const [positionLevel, setPositionLevel] = useState<
@@ -101,9 +104,51 @@ export default function ProfileScreen() {
     return targetRoles.filter((role) => role.label.toLowerCase().includes(query));
   }, [targetRoles, roleQuery]);
 
+  const customRoleCandidate = useMemo(() => {
+    const trimmed = roleQuery.trim();
+    if (!trimmed) {
+      return null;
+    }
+
+    const exists = targetRoles.some(
+      (role) => role.label.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (exists) {
+      return null;
+    }
+
+    return trimmed;
+  }, [roleQuery, targetRoles]);
+
   const resetSaveState = () => {
+    if (roleError) {
+      setRoleError(null);
+    }
     if (saveState !== "idle") {
       setSaveState("idle");
+    }
+  };
+
+  const onAddCustomRole = async () => {
+    if (!customRoleCandidate || isAddingRole) {
+      return;
+    }
+
+    try {
+      setIsAddingRole(true);
+      setRoleError(null);
+      const result = await addCustomTargetRole({
+        label: customRoleCandidate,
+      });
+      setTargetRoleKey(result.key);
+      setRoleQuery("");
+      setIsRolePickerOpen(false);
+      resetSaveState();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to add role";
+      setRoleError(message);
+    } finally {
+      setIsAddingRole(false);
     }
   };
 
@@ -289,6 +334,25 @@ export default function ProfileScreen() {
                     {targetRoles.length > 0 && filteredRoles.length === 0 ? (
                       <Text style={styles.helperText}>No matching roles found.</Text>
                     ) : null}
+                    {customRoleCandidate ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={isAddingRole}
+                        onPress={() => void onAddCustomRole()}
+                        style={({ pressed }) => [
+                          styles.roleOption,
+                          styles.customRoleOption,
+                          (pressed || isAddingRole) && styles.pressed,
+                        ]}
+                      >
+                        <Text style={styles.customRoleOptionText}>
+                          {isAddingRole
+                            ? "Adding role..."
+                            : `Add "${customRoleCandidate}" as custom role`}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                    {roleError ? <Text style={styles.saveMessageError}>{roleError}</Text> : null}
                   </View>
                 </View>
               ) : null}
@@ -652,6 +716,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 0.5,
     textTransform: "uppercase",
+  },
+  customRoleOption: {
+    borderColor: "rgba(210,64,49,0.35)",
+  },
+  customRoleOptionText: {
+    color: colors.primary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    letterSpacing: 0.2,
   },
   locationPills: {
     flexDirection: "row",

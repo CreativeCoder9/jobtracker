@@ -96,6 +96,45 @@ test("listTargetRoles returns standardized role options", async () => {
   expect(roles.some((role) => role.key === "software_engineer")).toBe(true);
 });
 
+test("addCustomTargetRole normalizes, dedupes, and is visible to other users", async () => {
+  const t = convexTest(schema, modules);
+  const firstIdentity = t.withIdentity({
+    tokenIdentifier: "token|custom-role-user-1",
+    name: "Custom Role Creator",
+  });
+  const secondIdentity = t.withIdentity({
+    tokenIdentifier: "token|custom-role-user-2",
+    name: "Custom Role Viewer",
+  });
+
+  await firstIdentity.mutation(api.users.upsertUser, {});
+  await secondIdentity.mutation(api.users.upsertUser, {});
+
+  const createdRole = await firstIdentity.mutation(api.users.addCustomTargetRole, {
+    label: " Prompt engineer ",
+  });
+  expect(createdRole.created).toBe(true);
+  expect(createdRole.key).toBe("prompt_engineer");
+  expect(createdRole.label).toBe("Prompt Engineer");
+
+  const duplicateRole = await firstIdentity.mutation(api.users.addCustomTargetRole, {
+    label: "prompt-engineer",
+  });
+  expect(duplicateRole.created).toBe(false);
+  expect(duplicateRole.key).toBe("prompt_engineer");
+
+  await firstIdentity.mutation(api.users.updateProfile, {
+    targetRoleKey: createdRole.key,
+  });
+
+  const firstUser = await firstIdentity.query(api.users.getMe, {});
+  expect(firstUser?.targetRoleKey).toBe("prompt_engineer");
+  expect(firstUser?.targetJobTitle).toBe("Prompt Engineer");
+
+  const visibleRoles = await secondIdentity.query(api.users.listTargetRoles, {});
+  expect(visibleRoles.some((role) => role.key === "prompt_engineer")).toBe(true);
+});
+
 test("backfillTargetRoles normalizes legacy targetJobTitle values", async () => {
   const t = convexTest(schema, modules);
   const identity = t.withIdentity({

@@ -4,6 +4,11 @@ export type TargetRole = {
   synonyms: string[];
 };
 
+export type TargetRoleOption = {
+  key: string;
+  label: string;
+};
+
 const targetRoles: TargetRole[] = [
   { key: "software_engineer", label: "Software Engineer", synonyms: ["software engineer", "software developer", "sde", "developer"] },
   { key: "frontend_engineer", label: "Frontend Engineer", synonyms: ["frontend engineer", "front end engineer", "frontend developer", "ui engineer", "react developer"] },
@@ -30,13 +35,38 @@ function normalize(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-export function listTargetRoles() {
+function toTitleCase(value: string): string {
+  return value
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
+export function normalizeRoleLabel(value: string): string {
+  return normalize(value);
+}
+
+export function buildRoleKeyFromLabel(value: string): string {
+  return normalizeRoleLabel(value).replace(/\s+/g, "_");
+}
+
+export function formatRoleLabel(value: string): string {
+  return toTitleCase(normalizeRoleLabel(value));
+}
+
+export function listTargetRoles(): TargetRoleOption[] {
   return targetRoles.map((role) => ({ key: role.key, label: role.label }));
 }
 
 export function getRoleLabelByKey(key: string): string | null {
   const role = targetRoles.find((item) => item.key === key);
   return role?.label ?? null;
+}
+
+export function isBuiltInRoleKey(key: string): boolean {
+  return targetRoles.some((role) => role.key === key);
 }
 
 export function normalizeRoleKey(input: string | undefined): string | null {

@@ -1,9 +1,19 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalMutation, mutation, query } from "./_generated/server";
 import {
+  internalMutation,
+  MutationCtx,
+  QueryCtx,
+  mutation,
+  query,
+} from "./_generated/server";
+import {
+  buildRoleKeyFromLabel,
+  formatRoleLabel,
   getRoleLabelByKey,
+  isBuiltInRoleKey,
   listTargetRoles as listStandardTargetRoles,
+  normalizeRoleLabel,
   normalizeRoleKey,
 } from "./lib/roles";
 
@@ -27,6 +37,52 @@ function splitNameParts(name: string | undefined): {
     firstName: parts[0],
     lastName: parts.slice(1).join(" "),
   };
+}
+
+type RoleOption = {
+  key: string;
+  label: string;
+};
+
+type RoleLookupCtx = QueryCtx | MutationCtx;
+
+async function getCustomRoleByKey(
+  ctx: RoleLookupCtx,
+  key: string,
+) {
+  return await ctx.db
+    .query("targetRoles")
+    .withIndex("by_key", (q) => q.eq("key", key))
+    .unique();
+}
+
+async function getCustomRoleByNormalizedLabel(
+  ctx: RoleLookupCtx,
+  normalizedLabel: string,
+) {
+  return await ctx.db
+    .query("targetRoles")
+    .withIndex("by_normalized_label", (q) =>
+      q.eq("normalizedLabel", normalizedLabel),
+    )
+    .unique();
+}
+
+async function resolveRoleByKey(
+  ctx: RoleLookupCtx,
+  key: string,
+): Promise<RoleOption | null> {
+  const builtInLabel = getRoleLabelByKey(key);
+  if (builtInLabel) {
+    return { key, label: builtInLabel };
+  }
+
+  const customRole = await getCustomRoleByKey(ctx, key);
+  if (!customRole) {
+    return null;
+  }
+
+  return { key: customRole.key, label: customRole.label };
 }
 
 export const upsertUser = mutation({
@@ -116,8 +172,115 @@ export const getMe = query({
 
 export const listTargetRoles = query({
   args: {},
-  handler: async () => {
-    return listStandardTargetRoles();
+  handler: async (ctx) => {
+    const standardRoles = listStandardTargetRoles();
+    const customRoles = await ctx.db
+      .query("targetRoles")
+      .withIndex("by_key")
+      .take(200);
+
+    const deduped = new Map<string, RoleOption>();
+    for (const role of standardRoles) {
+      deduped.set(role.key, role);
+    }
+    for (const role of customRoles) {
+      if (!deduped.has(role.key)) {
+        deduped.set(role.key, {
+          key: role.key,
+          label: role.label,
+        });
+      }
+    }
+
+    return Array.from(deduped.values()).sort((a, b) =>
+      a.label.localeCompare(b.label),
+    );
+  },
+});
+
+export const addCustomTargetRole = mutation({
+  args: {
+    label: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      throw new Error("Not authenticated");
+    }
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token_identifier", (q) =>
+        q.eq("tokenIdentifier", identity.tokenIdentifier),
+      )
+      .unique();
+
+    if (!user) {
+      throw new Error("User profile not found");
+    }
+
+    const normalizedLabel = normalizeRoleLabel(args.label);
+    if (!normalizedLabel || normalizedLabel.length < 2) {
+      throw new Error("Role name is too short");
+    }
+
+    const builtInRoleKey = normalizeRoleKey(args.label);
+    if (builtInRoleKey) {
+      return {
+        key: builtInRoleKey,
+        label: getRoleLabelByKey(builtInRoleKey) ?? formatRoleLabel(args.label),
+        created: false,
+      };
+    }
+
+    const existingByNormalized = await getCustomRoleByNormalizedLabel(
+      ctx,
+      normalizedLabel,
+    );
+    if (existingByNormalized) {
+      return {
+        key: existingByNormalized.key,
+        label: existingByNormalized.label,
+        created: false,
+      };
+    }
+
+    const key = buildRoleKeyFromLabel(args.label);
+    if (!key) {
+      throw new Error("Invalid role name");
+    }
+
+    if (isBuiltInRoleKey(key)) {
+      const builtInLabel = getRoleLabelByKey(key);
+      return {
+        key,
+        label: builtInLabel ?? formatRoleLabel(args.label),
+        created: false,
+      };
+    }
+
+    const existingByKey = await getCustomRoleByKey(ctx, key);
+    if (existingByKey) {
+      return {
+        key: existingByKey.key,
+        label: existingByKey.label,
+        created: false,
+      };
+    }
+
+    const label = formatRoleLabel(args.label);
+    await ctx.db.insert("targetRoles", {
+      key,
+      label,
+      normalizedLabel,
+      createdByUserId: user._id,
+    });
+
+    return {
+      key,
+      label,
+      created: true,
+    };
   },
 });
 
@@ -175,19 +338,29 @@ export const updateProfile = mutation({
     } = {};
 
     if (args.targetRoleKey !== undefined) {
-      const roleLabel = getRoleLabelByKey(args.targetRoleKey);
-      if (!roleLabel) {
+      const role = await resolveRoleByKey(ctx, args.targetRoleKey);
+      if (!role) {
         throw new Error("Invalid target role");
       }
-      patch.targetRoleKey = args.targetRoleKey;
-      patch.targetJobTitle = roleLabel;
+      patch.targetRoleKey = role.key;
+      patch.targetJobTitle = role.label;
     } else if (args.targetJobTitle !== undefined) {
       const normalizedRoleKey = normalizeRoleKey(args.targetJobTitle);
       if (normalizedRoleKey) {
         patch.targetRoleKey = normalizedRoleKey;
-        patch.targetJobTitle = getRoleLabelByKey(normalizedRoleKey) ?? args.targetJobTitle;
+        patch.targetJobTitle =
+          getRoleLabelByKey(normalizedRoleKey) ?? args.targetJobTitle;
       } else {
-        patch.targetJobTitle = args.targetJobTitle;
+        const normalizedLabel = normalizeRoleLabel(args.targetJobTitle);
+        const customRole = normalizedLabel
+          ? await getCustomRoleByNormalizedLabel(ctx, normalizedLabel)
+          : null;
+        if (customRole) {
+          patch.targetRoleKey = customRole.key;
+          patch.targetJobTitle = customRole.label;
+        } else {
+          patch.targetJobTitle = args.targetJobTitle.trim();
+        }
       }
     }
     if (args.firstName !== undefined) {

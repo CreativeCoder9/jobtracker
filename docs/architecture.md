@@ -33,7 +33,7 @@ JobTracker is a mobile-first app where users:
 
 ## Core Backend Domains
 
-- `users.ts`: profile and preferences
+- `users.ts`: profile/preferences plus shared custom target-role creation/dedupe
 - `companies.ts`: company discovery/search
 - `trackedCompanies.ts`: tracking/untracking and crawl-key linkage
 - `jobs.ts`: job records and alert fanout
@@ -76,7 +76,17 @@ JobTracker is a mobile-first app where users:
   - `Market Edge`: percentage of tracked companies that currently have at least one alert for the user.
 - Both metrics now include helper copy in the UI:
   - `Active Leads`: explains it is the unread alert workload.
-  - `Market Edge`: explains it is tracked-company coverage for relevant opportunities.
+- `Market Edge`: explains it is tracked-company coverage for relevant opportunities.
+
+### Custom Target Role Flow
+
+1. User searches for a role in Profile (`app/(tabs)/profile.tsx`).
+2. If no existing role matches, user can add a custom role.
+3. `users.addCustomTargetRole` normalizes the label and dedupes against:
+   - built-in roles in `convex/lib/roles.ts`
+   - existing `targetRoles` rows by normalized label
+4. Unique custom roles are inserted into `targetRoles` and become visible to all users through `users.listTargetRoles`.
+5. User profile stores the resulting `targetRoleKey` and canonical `targetJobTitle` label.
 
 ### Job Detail Content Formatting
 

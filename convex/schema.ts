@@ -88,6 +88,15 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_user_and_job", ["userId", "jobId"]),
 
+  targetRoles: defineTable({
+    key: v.string(),
+    label: v.string(),
+    normalizedLabel: v.string(),
+    createdByUserId: v.id("users"),
+  })
+    .index("by_key", ["key"])
+    .index("by_normalized_label", ["normalizedLabel"]),
+
   crawlOptimisation: defineTable({
     companyId: v.id("companies"),
     companyName: v.string(),

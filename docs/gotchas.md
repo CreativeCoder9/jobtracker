@@ -175,3 +175,17 @@ Verification:
 1. `npx vitest run convex/jobs.test.ts`
 2. Confirm `fanout paginates followers across multiple cursor batches` passes.
 3. Confirm `short skill with regex metacharacters is handled safely` passes.
+
+## 13) Custom Target Roles Are Shared and Normalized
+
+Current behavior:
+
+- Users can add custom target roles from Profile when no matching option exists.
+- Added roles are shared globally with all users.
+
+Important implementation details:
+
+1. Always normalize role labels before uniqueness checks.
+2. Dedupe against both built-in roles (`convex/lib/roles.ts`) and `targetRoles.normalizedLabel`.
+3. Store/select by `targetRoleKey`; keep `targetJobTitle` as the canonical display label.
+4. Avoid inserting duplicate custom role keys in `targetRoles`.
