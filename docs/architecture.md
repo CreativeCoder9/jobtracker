@@ -77,3 +77,9 @@ JobTracker is a mobile-first app where users:
 - Both metrics now include helper copy in the UI:
   - `Active Leads`: explains it is the unread alert workload.
   - `Market Edge`: explains it is tracked-company coverage for relevant opportunities.
+
+### Job Detail Content Formatting
+
+- Role overview text in `app/job/[id].tsx` is normalized before rendering.
+- The formatter removes bullet/numbered list markers from scraped descriptions and renders clean paragraph blocks with visual spacing.
+- When scraped content arrives as a single dense block, it is split into short sentence groups to improve readability without using list UI.

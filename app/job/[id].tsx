@@ -41,6 +41,43 @@ function splitParagraphs(content: string): string[] {
     .filter((paragraph) => paragraph.length > 0);
 }
 
+function normalizeParagraph(paragraph: string): string {
+  return paragraph
+    .replace(/^[\s\-*•●◦▪]+/, "")
+    .replace(/^\s*\d+[\).:-]\s*/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function segmentParagraphs(content: string): string[] {
+  const rawParagraphs = splitParagraphs(content)
+    .map(normalizeParagraph)
+    .filter(Boolean);
+
+  if (rawParagraphs.length > 1) {
+    return rawParagraphs;
+  }
+
+  const single = rawParagraphs[0];
+  if (!single) {
+    return [];
+  }
+
+  const sentences = (single.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [])
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+
+  if (sentences.length < 4) {
+    return [single];
+  }
+
+  const segmented: string[] = [];
+  for (let index = 0; index < sentences.length; index += 2) {
+    segmented.push(sentences.slice(index, index + 2).join(" "));
+  }
+  return segmented;
+}
+
 export default function JobDetailScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -369,7 +406,7 @@ export default function JobDetailScreen() {
                 <Card style={styles.bentoCard}>
                   <Text style={styles.bentoTitle}>Role Overview</Text>
                   <View style={styles.bentoBodyBlock}>
-                    {splitParagraphs(jobWithCompany.description).map((paragraph, index) => (
+                    {segmentParagraphs(jobWithCompany.description).map((paragraph, index) => (
                       <Text key={`description-${index}`} style={styles.bentoBody}>
                         {paragraph}
                       </Text>
