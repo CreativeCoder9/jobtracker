@@ -140,6 +140,7 @@ export default function JobDetailScreen() {
     <View style={styles.screen}>
       <Stack.Screen
         options={{
+          headerShown: !isDesktop,
           title: "Job Detail",
           headerStyle: { backgroundColor: colors.surfaceContainerLowest },
           headerTintColor: colors.onSurface,

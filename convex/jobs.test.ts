@@ -238,7 +238,7 @@ test("fanout schedules push at threshold >= 85 and skips alerts below 70", async
   vi.useRealTimers();
 });
 
-test("listRelevantByCompanyForMe returns only relevant jobs with scores", async () => {
+test("listRelevantByCompanyForMe returns all company jobs with relevance scores", async () => {
   const t = convexTest(schema, modules);
   const identity = t.withIdentity({
     tokenIdentifier: "token|jobs-relevant-list-user",
@@ -276,7 +276,31 @@ test("listRelevantByCompanyForMe returns only relevant jobs with scores", async 
 
   const relevantJobs = await identity.query(api.jobs.listRelevantByCompanyForMe, { companyId });
 
-  expect(relevantJobs).toHaveLength(1);
+  expect(relevantJobs).toHaveLength(2);
   expect(relevantJobs[0]?.title).toBe("Backend Engineer");
   expect(relevantJobs[0]?.relevanceScore).toBeGreaterThanOrEqual(70);
+  expect(relevantJobs[1]?.title).toBe("Sales Manager");
+  expect(relevantJobs[1]?.relevanceScore).toBeLessThan(70);
+});
+
+test("listRelevantByCompanyForMe returns company jobs for unauthenticated viewer", async () => {
+  const t = convexTest(schema, modules);
+  const companyId = await createCompany(t);
+
+  await t.mutation(internal.jobs.createJob, {
+    companyId,
+    title: "Platform Engineer",
+    description: "Build developer platform systems",
+    requirements: "TypeScript required",
+    location: "Remote",
+    employmentType: "Full-time",
+    applicationUrl: "https://example.com/jobs/platform",
+  });
+
+  const jobs = await t.query(api.jobs.listRelevantByCompanyForMe, { companyId });
+
+  expect(jobs).toHaveLength(1);
+  expect(jobs[0]?.title).toBe("Platform Engineer");
+  expect(jobs[0]?.relevanceScore).toBe(0);
+  expect(jobs[0]?.matchReasons).toEqual([]);
 });

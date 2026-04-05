@@ -403,16 +403,20 @@ export const listRelevantByCompanyForMe = query({
     companyId: v.id("companies"),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) {
-      return [];
-    }
-
     const jobs = await ctx.db
       .query("jobs")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
       .order("desc")
       .take(50);
+
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return jobs.map((job) => ({
+        ...job,
+        relevanceScore: 0,
+        matchReasons: [],
+      }));
+    }
 
     return jobs
       .map((job) => {
@@ -423,7 +427,6 @@ export const listRelevantByCompanyForMe = query({
           matchReasons: relevance.matchReasons,
         };
       })
-      .filter((job) => job.relevanceScore >= 70)
       .sort((a, b) => b.relevanceScore - a.relevanceScore);
   },
 });
