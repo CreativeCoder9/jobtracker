@@ -114,8 +114,9 @@ export const markAllRead = mutation({
   handler: async (ctx) => {
     const user = await getCurrentUserOrThrow(ctx);
 
+    const MAX_UPDATES = 500;
     let updated = 0;
-    while (true) {
+    while (updated < MAX_UPDATES) {
       const unreadBatch = await ctx.db
         .query("jobAlerts")
         .withIndex("by_user_and_read", (q) =>
@@ -128,6 +129,9 @@ export const markAllRead = mutation({
       }
 
       for (const alert of unreadBatch) {
+        if (updated >= MAX_UPDATES) {
+          break;
+        }
         await ctx.db.patch(alert._id, {
           isRead: true,
         });
@@ -147,6 +151,7 @@ export const getAlertCounts = query({
       return { total: 0, unread: 0 };
     }
 
+    const MAX_SCAN = 1000;
     let total = 0;
     let unread = 0;
     for await (const alert of ctx.db
@@ -155,6 +160,9 @@ export const getAlertCounts = query({
       total += 1;
       if (!alert.isRead) {
         unread += 1;
+      }
+      if (total >= MAX_SCAN) {
+        break;
       }
     }
 

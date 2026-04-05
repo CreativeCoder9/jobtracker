@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 
 const INDUSTRY_BY_COMPANY: Record<string, string> = {
   Accenture: "IT Services & Consulting",
@@ -152,6 +152,15 @@ export const search = query({
 });
 
 export const getById = query({
+  args: {
+    companyId: v.id("companies"),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.companyId);
+  },
+});
+
+export const getByIdInternal = internalQuery({
   args: {
     companyId: v.id("companies"),
   },

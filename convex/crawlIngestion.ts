@@ -190,6 +190,20 @@ export const ingestJobsFromCrawl = internalMutation({
           user.email &&
           (user.emailNotificationsEnabled ?? true)
         ) {
+          // Per-user daily email cap (max 10 emails/24h)
+          const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
+          const recentEmails = await ctx.db
+            .query("emailNotifications")
+            .withIndex("by_user", (q) => q.eq("userId", user._id))
+            .order("desc")
+            .take(11);
+          const dailyEmailCount = recentEmails.filter(
+            (e) => e._creationTime > oneDayAgo,
+          ).length;
+          if (dailyEmailCount >= 10) {
+            continue;
+          }
+
           const existingEmailNotification = await ctx.db
             .query("emailNotifications")
             .withIndex("by_user_and_job", (q) => q.eq("userId", user._id).eq("jobId", jobId))

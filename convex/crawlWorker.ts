@@ -1,7 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 import { Doc } from "./_generated/dataModel";
 import { internalAction } from "./_generated/server";
 
@@ -84,7 +84,7 @@ export const runOne = internalAction({
       return { skipped: true, reason: "queue row missing" };
     }
 
-    const company = await ctx.runQuery(api.companies.getById, {
+    const company = await ctx.runQuery(internal.companies.getByIdInternal, {
       companyId: queueRow.companyId,
     });
     if (!company || company.followerCount <= 0) {

@@ -14,7 +14,16 @@ import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ActivityIndicator, View, useWindowDimensions } from "react-native";
 import { DesktopSidebar } from "../components/ui/DesktopSidebar";
 
-const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!);
+const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
+if (!convexUrl) {
+  throw new Error("EXPO_PUBLIC_CONVEX_URL is not set");
+}
+const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
+if (!clerkPublishableKey) {
+  throw new Error("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY is not set");
+}
+
+const convex = new ConvexReactClient(convexUrl);
 
 export default function RootLayout() {
   const { width } = useWindowDimensions();
@@ -43,7 +52,7 @@ export default function RootLayout() {
 
   return (
     <ClerkProvider
-      publishableKey={process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!}
+      publishableKey={clerkPublishableKey}
       tokenCache={tokenCache}
     >
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>

@@ -175,6 +175,11 @@ export const getMe = query({
 export const listTargetRoles = query({
   args: {},
   handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      return listStandardTargetRoles();
+    }
+
     const standardRoles = listStandardTargetRoles();
     const customRoles = await ctx.db
       .query("targetRoles")
@@ -208,6 +213,10 @@ export const addCustomTargetRole = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
       throw new Error("Not authenticated");
+    }
+
+    if (args.label.length > 100) {
+      throw new Error("Role name is too long");
     }
 
     const user = await ctx.db
@@ -315,6 +324,32 @@ export const updateProfile = mutation({
       throw new Error("Not authenticated");
     }
 
+    // Input length guards
+    if (args.firstName !== undefined && args.firstName.length > 100) {
+      throw new Error("First name is too long");
+    }
+    if (args.lastName !== undefined && args.lastName.length > 100) {
+      throw new Error("Last name is too long");
+    }
+    if (args.targetJobTitle !== undefined && args.targetJobTitle.length > 200) {
+      throw new Error("Job title is too long");
+    }
+    if (args.degree !== undefined && args.degree.length > 200) {
+      throw new Error("Degree is too long");
+    }
+    if (args.locationCity !== undefined && args.locationCity.length > 100) {
+      throw new Error("City name is too long");
+    }
+    if (args.locationCountry !== undefined && args.locationCountry.length > 100) {
+      throw new Error("Country name is too long");
+    }
+    if (args.skills !== undefined && args.skills.length > 50) {
+      throw new Error("Too many skills (max 50)");
+    }
+    if (args.skills?.some((s) => s.length > 100)) {
+      throw new Error("Skill name is too long (max 100 characters)");
+    }
+
     const user = await ctx.db
       .query("users")
       .withIndex("by_token_identifier", (q) =>
@@ -323,8 +358,6 @@ export const updateProfile = mutation({
       .unique();
 
     const patch: {
-      tokenIdentifier?: string;
-      role?: "user" | "admin";
       name?: string;
       firstName?: string;
       lastName?: string;

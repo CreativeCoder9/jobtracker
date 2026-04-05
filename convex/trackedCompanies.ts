@@ -5,6 +5,8 @@ import { getCurrentUser, getCurrentUserOrCreate } from "./lib/auth";
 import { buildCrawlKey } from "./lib/crawlKey";
 
 const CRAWL_FRESHNESS_WINDOW_MS = 6 * 60 * 60 * 1000;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX_ACTIONS = 10;
 
 export const track = mutation({
   args: {
@@ -13,6 +15,21 @@ export const track = mutation({
   handler: async (ctx, args) => {
     const user = await getCurrentUserOrCreate(ctx);
     const userId = user._id;
+
+    // Rate limit: max 10 track/untrack actions per minute
+    const recentTracks = await ctx.db
+      .query("trackedCompanies")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .order("desc")
+      .take(RATE_LIMIT_MAX_ACTIONS + 1);
+    const now = Date.now();
+    const recentCount = recentTracks.filter(
+      (t) => now - t._creationTime < RATE_LIMIT_WINDOW_MS,
+    ).length;
+    if (recentCount >= RATE_LIMIT_MAX_ACTIONS) {
+      throw new Error("Too many track actions. Please wait a moment.");
+    }
+
     const company = await ctx.db.get(args.companyId);
     if (!company) {
       throw new Error("Company not found");
@@ -135,6 +152,7 @@ export const untrack = mutation({
         companyId: args.companyId,
       });
 
+      let deleted = 0;
       while (true) {
         const crawlRows = await ctx.db
           .query("crawlOptimisation")
@@ -145,6 +163,13 @@ export const untrack = mutation({
         }
         for (const row of crawlRows) {
           await ctx.db.delete(row._id);
+          deleted += 1;
+          if (deleted >= 500) {
+            break;
+          }
+        }
+        if (deleted >= 500) {
+          break;
         }
       }
     }

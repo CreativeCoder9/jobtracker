@@ -4,6 +4,15 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export const sendJobAlertEmail = internalAction({
   args: {
     emailNotificationId: v.id("emailNotifications"),
@@ -27,6 +36,10 @@ export const sendJobAlertEmail = internalAction({
     const safeBaseUrl = appBaseUrl.replace(/\/+$/, "");
     const jobUrl = `${safeBaseUrl}/job/${args.jobId}`;
     const namePrefix = args.recipientName?.trim() ? `${args.recipientName.trim()}, ` : "";
+    const safeName = namePrefix ? escapeHtml(namePrefix) : "";
+    const safeCompany = escapeHtml(args.companyName);
+    const safeTitle = escapeHtml(args.jobTitle);
+    const safeUrl = escapeHtml(jobUrl);
 
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -39,7 +52,7 @@ export const sendJobAlertEmail = internalAction({
         to: [args.toEmail],
         subject: `${args.companyName} posted a role you may like`,
         text: `Hi ${namePrefix}${args.companyName} posted "${args.jobTitle}". Open role: ${jobUrl}`,
-        html: `<p>Hi ${namePrefix}</p><p><strong>${args.companyName}</strong> posted <strong>${args.jobTitle}</strong>.</p><p><a href="${jobUrl}">View job</a></p>`,
+        html: `<p>Hi ${safeName}</p><p><strong>${safeCompany}</strong> posted <strong>${safeTitle}</strong>.</p><p><a href="${safeUrl}">View job</a></p>`,
       }),
     });
 
