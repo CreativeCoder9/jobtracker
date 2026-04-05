@@ -189,3 +189,15 @@ Important implementation details:
 2. Dedupe against both built-in roles (`convex/lib/roles.ts`) and `targetRoles.normalizedLabel`.
 3. Store/select by `targetRoleKey`; keep `targetJobTitle` as the canonical display label.
 4. Avoid inserting duplicate custom role keys in `targetRoles`.
+
+## 14) Dashboard Alerts Layout Is Desktop-Only Two-Column
+
+Current behavior:
+
+- On desktop (`width >= 768`), unread alerts render in a two-column grid.
+- On mobile, unread alerts remain a single-column stacked list.
+
+When tuning alert card spacing or widths:
+
+1. Keep desktop styles scoped to the desktop branch (`isDesktop`) in `app/(tabs)/index.tsx`.
+2. Do not apply desktop grid item width to mobile, or cards can become cramped on narrow screens.

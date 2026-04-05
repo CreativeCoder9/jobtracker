@@ -112,9 +112,11 @@ export default function DashboardScreen() {
                 </Text>
               </View>
             ) : (
-              <View style={styles.alertList}>
+              <View style={[styles.alertList, isDesktop && styles.alertListDesktop]}>
                 {unreadAlerts.map((alert) => (
-                  <JobAlertCard alert={alert} key={alert._id} onPress={onAlertPress} />
+                  <View key={alert._id} style={isDesktop ? styles.alertItemDesktop : undefined}>
+                    <JobAlertCard alert={alert} onPress={onAlertPress} />
+                  </View>
                 ))}
               </View>
             )}
@@ -263,6 +265,14 @@ const styles = StyleSheet.create({
   },
   alertList: {
     gap: 10,
+  },
+  alertListDesktop: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+  alertItemDesktop: {
+    width: "49%",
   },
   trackedList: {
     gap: 10,
