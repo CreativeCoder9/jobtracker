@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle } from "react-native-svg";
 
 import { Card } from "../../components/ui/Card";
 import { GridSurface } from "../../components/ui/GridSurface";
@@ -19,6 +20,16 @@ import { Tag } from "../../components/ui/Tag";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { colors, fonts, radius } from "../../constants/theme";
+
+function scoreColor(score: number) {
+  if (score >= 85) {
+    return colors.secondaryContainer;
+  }
+  if (score >= 70) {
+    return colors.primaryContainer;
+  }
+  return colors.outline;
+}
 
 
 
@@ -174,28 +185,69 @@ export default function CompanyJobsScreen() {
                 </Card>
               ) : (
                 <View style={styles.listContent}>
-                  {companyJobs!.map((item) => (
+                  {companyJobs!.map((item) => {
+                    const ringSize = 52;
+                    const strokeWidth = 6;
+                    const radiusValue = (ringSize - strokeWidth) / 2;
+                    const circumference = 2 * Math.PI * radiusValue;
+                    const clampedScore = Math.min(
+                      100,
+                      Math.max(0, item.relevanceScore ?? 0),
+                    );
+                    const progress = (clampedScore / 100) * circumference;
+
+                    return (
                     <Pressable
                       key={item._id}
                       accessibilityRole="button"
                       onPress={() => router.push(`/job/${item._id}`)}
                       style={({ pressed }) => [styles.jobCard, pressed && styles.jobCardPressed]}
                     >
-                      <View style={styles.jobTopRow}>
-                        <Text numberOfLines={2} style={styles.jobTitle}>
-                          {item.title}
+                      <View style={styles.jobContent}>
+                        <View style={styles.jobTopRow}>
+                          <Text numberOfLines={2} style={styles.jobTitle}>
+                            {item.title}
+                          </Text>
+                        </View>
+                        <Text style={styles.jobMeta}>
+                          {item.location} {"\u2022"} {item.employmentType}
                         </Text>
+                        {item.salaryRange ? (
+                          <Text numberOfLines={1} style={styles.jobSalary}>
+                            {item.salaryRange}
+                          </Text>
+                        ) : null}
                       </View>
-                      <Text style={styles.jobMeta}>
-                        {item.location} {"\u2022"} {item.employmentType}
-                      </Text>
-                      {item.salaryRange ? (
-                        <Text numberOfLines={1} style={styles.jobSalary}>
-                          {item.salaryRange}
-                        </Text>
-                      ) : null}
+
+                      <View style={styles.scoreWrap}>
+                        <Svg height={ringSize} width={ringSize}>
+                          <Circle
+                            cx={ringSize / 2}
+                            cy={ringSize / 2}
+                            fill="none"
+                            r={radiusValue}
+                            stroke="rgba(28,27,27,0.12)"
+                            strokeWidth={strokeWidth}
+                          />
+                          <Circle
+                            cx={ringSize / 2}
+                            cy={ringSize / 2}
+                            fill="none"
+                            r={radiusValue}
+                            stroke={scoreColor(clampedScore)}
+                            strokeDasharray={`${progress}, ${circumference}`}
+                            strokeLinecap="round"
+                            strokeWidth={strokeWidth}
+                            transform={`rotate(-90 ${ringSize / 2} ${ringSize / 2})`}
+                          />
+                        </Svg>
+                        <View style={styles.scoreLabelWrap}>
+                          <Text style={styles.scoreValue}>{clampedScore}%</Text>
+                        </View>
+                      </View>
                     </Pressable>
-                  ))}
+                    );
+                  })}
                 </View>
               )}
             </>
@@ -319,12 +371,19 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   jobCard: {
+    alignItems: "center",
     backgroundColor: colors.surfaceContainerLowest,
     borderColor: "rgba(28,27,27,0.1)",
     borderRadius: radius.lg,
     borderWidth: 1,
-    gap: 8,
+    flexDirection: "row",
+    justifyContent: "space-between",
     padding: 14,
+  },
+  jobContent: {
+    flex: 1,
+    gap: 8,
+    marginRight: 12,
   },
   jobCardPressed: {
     opacity: 0.9,
@@ -352,6 +411,25 @@ const styles = StyleSheet.create({
     color: colors.secondary,
     fontFamily: fonts.bodyMedium,
     fontSize: 13,
+  },
+  scoreWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scoreLabelWrap: {
+    alignItems: "center",
+    bottom: 0,
+    justifyContent: "center",
+    left: 0,
+    position: "absolute",
+    right: 0,
+    top: 0,
+  },
+  scoreValue: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.3,
   },
   emptyCard: {
     alignItems: "center",
