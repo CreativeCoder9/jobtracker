@@ -83,6 +83,67 @@ test("reapStaleLocks requeues stale running rows", async () => {
   expect(result.requeued).toBe(1);
 });
 
+test("enqueueFullSweep skips and removes crawl rows with no tracked users", async () => {
+  const t = convexTest(schema, modules);
+  const activeCompanyId = await seedCompanyAndCrawl(t, "crawl-active");
+  const orphanCompanyId = await seedCompanyAndCrawl(t, "crawl-orphan");
+
+  await t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", {
+      tokenIdentifier: "token|crawl-active-user",
+      role: "user",
+      emailNotificationsEnabled: true,
+    });
+
+    await ctx.db.insert("trackedCompanies", {
+      userId,
+      companyId: activeCompanyId,
+      crawlKey: "crawl-active",
+    });
+
+    await ctx.db.insert("crawlQueue", {
+      crawlKey: "crawl-orphan",
+      companyId: orphanCompanyId,
+      status: "pending",
+      attempt: 0,
+      nextRunAt: Date.now(),
+      lockedAt: null,
+      workerId: null,
+      lastError: null,
+      lastRunAt: null,
+      resultCount: null,
+    });
+  });
+
+  const result = await t.mutation(internal.crawlQueue.enqueueFullSweep, {});
+  expect(result.orphanedRemoved).toBe(1);
+  expect(result.orphanedQueueRowsRemoved).toBe(1);
+  expect(result.created).toBe(1);
+
+  const activeQueue = await t.run(async (ctx) =>
+    ctx.db
+      .query("crawlQueue")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", "crawl-active"))
+      .unique(),
+  );
+  const orphanQueue = await t.run(async (ctx) =>
+    ctx.db
+      .query("crawlQueue")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", "crawl-orphan"))
+      .unique(),
+  );
+  const orphanCrawl = await t.run(async (ctx) =>
+    ctx.db
+      .query("crawlOptimisation")
+      .withIndex("by_crawl_key", (q) => q.eq("crawlKey", "crawl-orphan"))
+      .unique(),
+  );
+
+  expect(activeQueue).not.toBeNull();
+  expect(orphanQueue).toBeNull();
+  expect(orphanCrawl).toBeNull();
+});
+
 test("watchdog timeout requeues only matching running lease", async () => {
   const t = convexTest(schema, modules);
   await seedCompanyAndCrawl(t, "crawl-watchdog");

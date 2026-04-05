@@ -61,6 +61,30 @@ async function upsertQueueRow(
   return { created: 0, updated: 1 };
 }
 
+async function cleanupOrphanedCrawlKey(
+  ctx: MutationCtx,
+  args: {
+    crawlOptimisationId: Id<"crawlOptimisation">;
+    crawlKey: string;
+  },
+) {
+  const queueRow = await ctx.db
+    .query("crawlQueue")
+    .withIndex("by_crawl_key", (q) => q.eq("crawlKey", args.crawlKey))
+    .unique();
+
+  if (queueRow) {
+    await ctx.db.delete(queueRow._id);
+  }
+
+  await ctx.db.delete(args.crawlOptimisationId);
+
+  return {
+    crawlOptimisationDeleted: 1,
+    crawlQueueDeleted: queueRow ? 1 : 0,
+  };
+}
+
 export const enqueueFromCrawlOptimisation = internalMutation({
   args: {
     limit: v.optional(v.number()),
@@ -97,9 +121,27 @@ export const enqueueFullSweep = internalMutation({
     let scanned = 0;
     let created = 0;
     let updated = 0;
+    let orphanedRemoved = 0;
+    let orphanedQueueRowsRemoved = 0;
 
     for await (const row of ctx.db.query("crawlOptimisation").withIndex("by_company_id")) {
       scanned += 1;
+
+      const trackedRows = await ctx.db
+        .query("trackedCompanies")
+        .withIndex("by_crawl_key", (q) => q.eq("crawlKey", row.crawlKey))
+        .take(1);
+
+      if (trackedRows.length === 0) {
+        const removed = await cleanupOrphanedCrawlKey(ctx, {
+          crawlOptimisationId: row._id,
+          crawlKey: row.crawlKey,
+        });
+        orphanedRemoved += removed.crawlOptimisationDeleted;
+        orphanedQueueRowsRemoved += removed.crawlQueueDeleted;
+        continue;
+      }
+
       const upserted = await upsertQueueRow(ctx, {
         crawlKey: row.crawlKey,
         companyId: row.companyId,
@@ -109,7 +151,13 @@ export const enqueueFullSweep = internalMutation({
       updated += upserted.updated;
     }
 
-    return { scanned, created, updated };
+    return {
+      scanned,
+      created,
+      updated,
+      orphanedRemoved,
+      orphanedQueueRowsRemoved,
+    };
   },
 });
 

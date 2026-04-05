@@ -92,11 +92,14 @@ Implemented modules:
 Queue behavior:
 
 1. `crawlQueue.enqueueFromCrawlOptimisation` upserts queue rows by `crawlKey`.
-2. `crawlQueue.enqueueFullSweep` re-enqueues all crawl rows for daily recrawl.
-3. `crawlQueue.leasePending` leases only `pending` rows due at `nextRunAt` and enforces a global max of `2` running rows.
-4. `crawlQueue.runDispatcher` schedules a 5-minute watchdog for each leased row, then processes leased rows (max 2 per invocation).
-5. `crawlQueue.timeoutIfStillRunning` requeues a job only if the same lease is still running after 5 minutes.
-6. `crawlQueue.reapStaleLocks` requeues stuck `running` rows as backup recovery.
+2. `crawlQueue.enqueueFullSweep` re-enqueues crawl rows for daily recrawl only when at least one `trackedCompanies` row exists for that `crawlKey`.
+3. During full sweep, orphaned crawl keys (no tracked users) are cleaned up:
+   - delete `crawlOptimisation` row
+   - delete matching `crawlQueue` row (if present)
+4. `crawlQueue.leasePending` leases only `pending` rows due at `nextRunAt` and enforces a global max of `2` running rows.
+5. `crawlQueue.runDispatcher` schedules a 5-minute watchdog for each leased row, then processes leased rows (max 2 per invocation).
+6. `crawlQueue.timeoutIfStillRunning` requeues a job only if the same lease is still running after 5 minutes.
+7. `crawlQueue.reapStaleLocks` requeues stuck `running` rows as backup recovery.
 
 Worker behavior (`crawlWorker.runOne`):
 
