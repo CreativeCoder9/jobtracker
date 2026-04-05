@@ -626,3 +626,116 @@ test("backfillJobCrawlKeys assigns crawl keys only to missing rows", async () =>
   const existingJob = await t.query(api.jobs.getById, { jobId: existingJobId });
   expect(existingJob?.crawlKey).toBe("job|existing|crawl-key");
 });
+
+test("listByMyCrawlKeys returns jobs grouped by tracked companies and matching crawl keys", async () => {
+  const t = convexTest(schema, modules);
+  const identity = t.withIdentity({
+    tokenIdentifier: "token|jobs-by-crawl-keys",
+    name: "Jobs CrawlKey User",
+  });
+
+  await identity.mutation(api.users.upsertUser, {});
+
+  const trackedCompanyId = await createCompany(t);
+  const secondTrackedCompanyId = await t.run(async (ctx) => {
+    return await ctx.db.insert("companies", {
+      name: "Tracked Co Two",
+      industry: "SaaS",
+      description: "Second tracked company",
+      logoUrl: "https://example.com/two.png",
+      location: "Remote",
+      followerCount: 0,
+      openRoleCount: 0,
+      isSpotlight: false,
+      tags: ["SaaS"],
+    });
+  });
+  const untrackedCompanyId = await t.run(async (ctx) => {
+    return await ctx.db.insert("companies", {
+      name: "Untracked Co",
+      industry: "FinTech",
+      description: "Untracked company",
+      logoUrl: "https://example.com/untracked.png",
+      location: "Remote",
+      followerCount: 0,
+      openRoleCount: 0,
+      isSpotlight: false,
+      tags: ["FinTech"],
+    });
+  });
+
+  await t.run(async (ctx) => {
+    const me = await ctx.db
+      .query("users")
+      .withIndex("by_token_identifier", (q) => q.eq("tokenIdentifier", "token|jobs-by-crawl-keys"))
+      .unique();
+    if (!me) {
+      throw new Error("Expected user to exist");
+    }
+
+    await ctx.db.patch(me._id, {
+      generatedCrawlKeys: ["crawl-key-a", "crawl-key-b"],
+    });
+
+    await ctx.db.insert("trackedCompanies", {
+      userId: me._id,
+      companyId: trackedCompanyId,
+      crawlKey: "crawl-key-a",
+    });
+    await ctx.db.insert("trackedCompanies", {
+      userId: me._id,
+      companyId: secondTrackedCompanyId,
+      crawlKey: "crawl-key-b",
+    });
+
+    await ctx.db.insert("jobs", {
+      companyId: trackedCompanyId,
+      crawlKey: "job|crawl-key-a|fp-1",
+      title: "Backend Engineer",
+      description: "Build APIs",
+      requirements: "TypeScript required",
+      location: "Remote",
+      employmentType: "Full-time",
+      applicationUrl: "https://example.com/jobs/1",
+    });
+    await ctx.db.insert("jobs", {
+      companyId: trackedCompanyId,
+      crawlKey: "job|crawl-key-x|fp-2",
+      title: "Ignore Me",
+      description: "Should not appear",
+      requirements: "Nope",
+      location: "Remote",
+      employmentType: "Full-time",
+      applicationUrl: "https://example.com/jobs/2",
+    });
+    await ctx.db.insert("jobs", {
+      companyId: secondTrackedCompanyId,
+      crawlKey: "job|crawl-key-b|fp-3",
+      title: "Data Engineer",
+      description: "Build pipelines",
+      requirements: "SQL required",
+      location: "Remote",
+      employmentType: "Full-time",
+      applicationUrl: "https://example.com/jobs/3",
+    });
+    await ctx.db.insert("jobs", {
+      companyId: untrackedCompanyId,
+      crawlKey: "job|crawl-key-a|fp-4",
+      title: "Untracked Match",
+      description: "Should not appear",
+      requirements: "Nope",
+      location: "Remote",
+      employmentType: "Full-time",
+      applicationUrl: "https://example.com/jobs/4",
+    });
+  });
+
+  const groups = await identity.query(api.jobs.listByMyCrawlKeys, {});
+  expect(groups).toHaveLength(2);
+  expect(groups[0]?.company._id).not.toBe(untrackedCompanyId);
+  expect(groups[1]?.company._id).not.toBe(untrackedCompanyId);
+  expect(groups.flatMap((group) => group.jobs).map((job) => job.title).sort()).toEqual([
+    "Backend Engineer",
+    "Data Engineer",
+  ]);
+});

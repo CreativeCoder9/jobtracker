@@ -148,6 +148,10 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function normalizeCrawlKeyForJobPrefix(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 const LEVEL_PATTERNS: Array<{ level: PositionLevel; patterns: RegExp[] }> = [
   {
     level: "intern",
@@ -580,6 +584,69 @@ export const listRelevantByCompanyForMe = query({
       })
       .filter((job) => job.relevanceScore > 50)
       .sort((a, b) => b.relevanceScore - a.relevanceScore);
+  },
+});
+
+export const listByMyCrawlKeys = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return [];
+    }
+
+    const trackedRows = await ctx.db
+      .query("trackedCompanies")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .take(100);
+
+    if (trackedRows.length === 0) {
+      return [];
+    }
+
+    const crawlKeyPrefixes = (user.generatedCrawlKeys ?? [])
+      .map((crawlKey) => normalizeCrawlKeyForJobPrefix(crawlKey))
+      .filter((crawlKey) => crawlKey.length > 0)
+      .map((crawlKey) => `job|${crawlKey}|`);
+
+    if (crawlKeyPrefixes.length === 0) {
+      return [];
+    }
+
+    const grouped = [];
+    for (const trackedRow of trackedRows) {
+      const company = await ctx.db.get(trackedRow.companyId);
+      if (!company) {
+        continue;
+      }
+
+      const companyJobs = await ctx.db
+        .query("jobs")
+        .withIndex("by_company", (q) => q.eq("companyId", company._id))
+        .order("desc")
+        .take(100);
+
+      const matchingJobs = companyJobs.filter((job) =>
+        typeof job.crawlKey === "string" &&
+        crawlKeyPrefixes.some((prefix) => job.crawlKey?.startsWith(prefix)),
+      );
+
+      if (matchingJobs.length === 0) {
+        continue;
+      }
+
+      grouped.push({
+        company,
+        trackedAt: trackedRow._creationTime,
+        jobs: matchingJobs,
+      });
+    }
+
+    return grouped.sort((a, b) => {
+      const aNewest = a.jobs[0]?._creationTime ?? 0;
+      const bNewest = b.jobs[0]?._creationTime ?? 0;
+      return bNewest - aNewest;
+    });
   },
 });
 

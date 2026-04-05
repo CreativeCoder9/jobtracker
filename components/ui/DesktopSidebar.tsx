@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts, radius } from "../../constants/theme";
 
 type TabConfig = {
-    key: "index" | "discover" | "profile";
+    key: "index" | "discover" | "jobs" | "profile";
     label: string;
     icon: keyof typeof MaterialIcons.glyphMap;
     href: string;
@@ -15,6 +15,7 @@ type TabConfig = {
 const tabs: TabConfig[] = [
     { key: "index", label: "Dashboard", icon: "dashboard", href: "/(tabs)" },
     { key: "discover", label: "Discover", icon: "search", href: "/(tabs)/discover" },
+    { key: "jobs", label: "Jobs", icon: "work-outline", href: "/(tabs)/jobs" },
     { key: "profile", label: "Profile", icon: "person", href: "/(tabs)/profile" },
 ];
 
@@ -32,7 +33,7 @@ export function DesktopSidebar({ activeRoute }: DesktopSidebarProps) {
                 <Text style={styles.brandMark}>JT</Text>
                 <View style={styles.brandText}>
                     <Text style={styles.brandTitle}>JobTracker</Text>
-                    <Text style={styles.brandSub}>Dream Board</Text>
+                    <Text style={styles.brandSub}>JobTracker AI</Text>
                 </View>
             </View>
 

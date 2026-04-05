@@ -21,7 +21,7 @@ JobTracker is a mobile-first app where users:
 
 - Root providers/layout: `app/_layout.tsx`
 - Auth routes: `app/(auth)/...`
-- Main tabs: `app/(tabs)/index.tsx`, `discover.tsx`, `profile.tsx`
+- Main tabs: `app/(tabs)/index.tsx`, `discover.tsx`, `jobs.tsx`, `profile.tsx`
 - Desktop navigation uses `components/ui/DesktopSidebar.tsx`, with the app version label pinned at the bottom of the sidebar.
 - `/home` and `app/(tabs)/home.tsx` were removed; use `/(tabs)` as the dashboard entry route.
 - Job details: `app/job/[id].tsx`
@@ -103,6 +103,17 @@ JobTracker is a mobile-first app where users:
 6. Each job card includes the same relevance percentage ring treatment used on dashboard alerts.
 7. If the user is signed out, an empty state prompts them to sign in to view relevant positions.
 8. If signed in and no matching jobs exist, an empty state explains that only profile-relevant roles are shown.
+
+### Jobs Tab (Professional Job Board)
+
+1. User opens `app/(tabs)/jobs.tsx`.
+2. Screen calls `jobs.listByMyCrawlKeys`.
+3. Backend loads:
+   - current user
+   - followed companies (`trackedCompanies.by_user`)
+   - user crawl-key history (`users.generatedCrawlKeys`)
+4. For each followed company, backend loads recent jobs and keeps only rows where `jobs.crawlKey` matches the user's tracked-key set.
+5. UI renders grouped company sections in a professional job-board format, with job cards that deep-link to `app/job/[id].tsx`.
 
 ### Dashboard Insights Semantics
 
