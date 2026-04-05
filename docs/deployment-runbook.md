@@ -42,10 +42,23 @@ For prod:
    - `npx convex function-spec`
    - ensure `crawlQueue`, `crawlWorker`, `crawlIngestion` internal functions are present
    - ensure `emailNotifications.sendJobAlertEmail` internal action is present
+   - ensure `emailNotifications.retryPendingHourly` and `emailNotifications.clearOlderThanSevenDays` are present
 3. Smoke check critical table:
    - `npx convex data crawlOptimisation --limit 5 --format json`
    - `npx convex data crawlQueue --limit 20 --format json`
    - `npx convex data emailNotifications --limit 20 --format json`
+
+## Email Notification Maintenance
+
+- Hourly cron:
+  - retries pending email notifications via `emailNotifications.retryPendingHourly`
+- Weekly cron:
+  - clears `emailNotifications` rows older than 7 days via `emailNotifications.clearOlderThanSevenDays`
+
+Manual runs for incident response:
+
+- `npx convex run emailNotifications:retryPendingHourly`
+- `npx convex run emailNotifications:clearOlderThanSevenDays "{\"cursor\":null}"`
 
 ## Crawl Queue Operations
 

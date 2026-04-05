@@ -63,6 +63,9 @@ JobTracker is a mobile-first app where users:
    - the user has an email address, and
    - `emailNotificationsEnabled` is not disabled.
 6. Users can control this behavior from Profile (`app/(tabs)/profile.tsx`) via the Email Notifications toggle.
+7. Maintenance crons manage reliability and retention:
+   - hourly retry for pending email notifications.
+   - weekly cleanup of email notification rows older than seven days.
 
 ### Company Card -> Relevant Jobs View
 
