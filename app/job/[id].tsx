@@ -11,6 +11,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -42,6 +43,8 @@ function splitParagraphs(content: string): string[] {
 
 export default function JobDetailScreen() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const [isBookmarkBusy, setIsBookmarkBusy] = useState(false);
   const [isMarkReadBusy, setIsMarkReadBusy] = useState(false);
@@ -195,7 +198,10 @@ export default function JobDetailScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: Math.max(insets.bottom, 16) + 94 },
+            {
+              paddingBottom: Math.max(insets.bottom, 16) + 94,
+              paddingLeft: isDesktop ? 252 : 20
+            },
           ]}
           showsVerticalScrollIndicator={false}
         >

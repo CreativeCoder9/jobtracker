@@ -41,6 +41,30 @@ export function DesktopSidebar({ activeRoute }: DesktopSidebarProps) {
 
             {/* Nav links */}
             <View style={styles.nav}>
+                {!tabs.some((t) => t.key === activeRoute) ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                            if (router.canGoBack()) {
+                                router.back();
+                            } else {
+                                router.replace("/(tabs)" as any);
+                            }
+                        }}
+                        style={({ pressed }) => [
+                            styles.navItem,
+                            pressed && styles.navItemPressed,
+                            { marginBottom: 8, backgroundColor: "rgba(28,27,27,0.04)" }
+                        ]}
+                    >
+                        <MaterialIcons
+                            color={colors.onSurfaceVariant}
+                            name="arrow-back"
+                            size={20}
+                        />
+                        <Text style={[styles.navLabel, { color: colors.onSurface }]}>Back</Text>
+                    </Pressable>
+                ) : null}
                 {tabs.map((tab) => {
                     const active = activeRoute === tab.key;
                     return (

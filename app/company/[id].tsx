@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -29,6 +30,8 @@ function scoreColor(score: number) {
 
 export default function CompanyJobsScreen() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const [isTrackBusy, setIsTrackBusy] = useState(false);
 
@@ -63,6 +66,7 @@ export default function CompanyJobsScreen() {
     <View style={styles.screen}>
       <Stack.Screen
         options={{
+          headerShown: false,
           title: company?.name ?? "Company Jobs",
           headerStyle: { backgroundColor: colors.surfaceContainerLowest },
           headerTintColor: colors.onSurface,
@@ -73,7 +77,11 @@ export default function CompanyJobsScreen() {
         }}
       />
       <GridSurface>
-        <View style={[styles.content, { paddingTop: 14, paddingBottom: Math.max(insets.bottom, 16) + 10 }]}>
+        <View style={[styles.content, {
+          paddingTop: 14,
+          paddingBottom: Math.max(insets.bottom, 16) + 10,
+          paddingLeft: isDesktop ? 252 : 20
+        }]}>
           {isLoading ? (
             <Card style={styles.emptyCard}>
               <ActivityIndicator color={colors.primary} />

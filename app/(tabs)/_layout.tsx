@@ -17,11 +17,7 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false }}
       tabBar={(props) => {
         if (isDesktop) {
-          return (
-            <DesktopSidebar
-              activeRoute={props.state.routes[props.state.index]?.name ?? "index"}
-            />
-          );
+          return null;
         }
         return <BottomTabBar {...props} />;
       }}

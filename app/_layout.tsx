@@ -8,14 +8,21 @@ import {
   Inter_700Bold,
 } from "@expo-google-fonts/inter";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, useSegments } from "expo-router";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, View, useWindowDimensions } from "react-native";
+import { DesktopSidebar } from "../components/ui/DesktopSidebar";
 
 const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!);
 
 export default function RootLayout() {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
+  const segments = useSegments();
+  const showSidebar = isDesktop && segments[0] !== "(auth)";
+  const activeRoute = segments[1] ?? "index";
+
   const [fontsLoaded] = useFonts({
     Epilogue_700Bold,
     Inter_400Regular,
@@ -40,7 +47,10 @@ export default function RootLayout() {
       tokenCache={tokenCache}
     >
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-        <Stack screenOptions={{ headerShown: false }} />
+        <View style={{ flex: 1 }}>
+          {showSidebar && <DesktopSidebar activeRoute={activeRoute} />}
+          <Stack screenOptions={{ headerShown: false }} />
+        </View>
       </ConvexProviderWithClerk>
     </ClerkProvider>
   );
