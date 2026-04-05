@@ -184,6 +184,51 @@ export const ingestJobsFromCrawl = internalMutation({
             jobId,
           });
         }
+
+        if (
+          relevance.score >= 85 &&
+          user.email &&
+          (user.emailNotificationsEnabled ?? true)
+        ) {
+          const existingEmailNotification = await ctx.db
+            .query("emailNotifications")
+            .withIndex("by_user_and_job", (q) => q.eq("userId", user._id).eq("jobId", jobId))
+            .unique();
+
+          let emailNotificationId = existingEmailNotification?._id;
+          const shouldScheduleEmail =
+            !existingEmailNotification || existingEmailNotification.status === "failed";
+          if (!existingEmailNotification) {
+            emailNotificationId = await ctx.db.insert("emailNotifications", {
+              userId: user._id,
+              jobId,
+              companyId: args.companyId,
+              status: "pending",
+              lastAttemptAt: Date.now(),
+            });
+          } else if (existingEmailNotification.status === "failed") {
+            emailNotificationId = existingEmailNotification._id;
+            await ctx.db.patch(existingEmailNotification._id, {
+              status: "pending",
+              lastError: undefined,
+              lastAttemptAt: Date.now(),
+            });
+          }
+
+          if (shouldScheduleEmail) {
+            if (!emailNotificationId) {
+              throw new Error("Email notification id missing");
+            }
+            await ctx.scheduler.runAfter(0, internal.emailNotificationsActions.sendJobAlertEmail, {
+              emailNotificationId,
+              toEmail: user.email,
+              recipientName: user.firstName ?? user.name ?? undefined,
+              companyName: company.name,
+              jobTitle: job.title,
+              jobId,
+            });
+          }
+        }
       }
     }
 

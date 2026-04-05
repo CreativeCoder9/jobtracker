@@ -113,6 +113,7 @@ export const upsertUser = mutation({
       lastName?: string;
       email?: string;
       avatarUrl?: string;
+      emailNotificationsEnabled?: boolean;
     } = {};
 
     const resolvedName = identity.name ?? args.name;
@@ -148,6 +149,7 @@ export const upsertUser = mutation({
     return await ctx.db.insert("users", {
       tokenIdentifier: identity.tokenIdentifier,
       role: "user",
+      emailNotificationsEnabled: true,
       ...nextProfile,
     });
   },
@@ -305,6 +307,7 @@ export const updateProfile = mutation({
     ),
     locationCity: v.optional(v.string()),
     locationCountry: v.optional(v.string()),
+    emailNotificationsEnabled: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -335,6 +338,7 @@ export const updateProfile = mutation({
       locationPreference?: "remote" | "hybrid" | "onsite";
       locationCity?: string;
       locationCountry?: string;
+      emailNotificationsEnabled?: boolean;
     } = {};
 
     if (args.targetRoleKey !== undefined) {
@@ -387,6 +391,9 @@ export const updateProfile = mutation({
     if (args.locationCountry !== undefined) {
       patch.locationCountry = args.locationCountry;
     }
+    if (args.emailNotificationsEnabled !== undefined) {
+      patch.emailNotificationsEnabled = args.emailNotificationsEnabled;
+    }
 
     const combinedName = `${(args.firstName ?? user?.firstName ?? "").trim()} ${(args.lastName ?? user?.lastName ?? "").trim()}`.trim();
     if (combinedName) {
@@ -414,6 +421,7 @@ export const updateProfile = mutation({
       return await ctx.db.insert("users", {
         tokenIdentifier: identity.tokenIdentifier,
         role: "user",
+        emailNotificationsEnabled: true,
         ...patch,
       });
     }

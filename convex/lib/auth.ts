@@ -75,6 +75,7 @@ export async function getCurrentUserOrCreate(
   const userId = await ctx.db.insert("users", {
     tokenIdentifier: identity.tokenIdentifier,
     role: "user",
+    emailNotificationsEnabled: true,
     name: identity.name ?? undefined,
     firstName: parsedName.firstName,
     lastName: parsedName.lastName,

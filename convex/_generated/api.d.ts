@@ -14,6 +14,8 @@ import type * as crawlOptimisation from "../crawlOptimisation.js";
 import type * as crawlQueue from "../crawlQueue.js";
 import type * as crawlWorker from "../crawlWorker.js";
 import type * as crons from "../crons.js";
+import type * as emailNotifications from "../emailNotifications.js";
+import type * as emailNotificationsActions from "../emailNotificationsActions.js";
 import type * as jobAlerts from "../jobAlerts.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_auth from "../lib/auth.js";
@@ -39,6 +41,8 @@ declare const fullApi: ApiFromModules<{
   crawlQueue: typeof crawlQueue;
   crawlWorker: typeof crawlWorker;
   crons: typeof crons;
+  emailNotifications: typeof emailNotifications;
+  emailNotificationsActions: typeof emailNotificationsActions;
   jobAlerts: typeof jobAlerts;
   jobs: typeof jobs;
   "lib/auth": typeof lib_auth;

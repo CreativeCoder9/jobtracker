@@ -16,6 +16,14 @@ This repo commonly uses separate Convex deployments:
 3. Verify from CLI:
    - `npx convex data`
 
+## Email Notification Configuration (Resend)
+
+Required environment variables for Convex functions:
+
+- `RESEND_API_KEY`
+- `RESEND_FROM_EMAIL` (for example `alerts@yourdomain.com`)
+- `APP_BASE_URL` (used to build job links in emails; for example your web app base URL)
+
 ## Deploy Backend Changes
 
 For dev:
@@ -33,9 +41,11 @@ For prod:
 2. Confirm expected indexes and functions:
    - `npx convex function-spec`
    - ensure `crawlQueue`, `crawlWorker`, `crawlIngestion` internal functions are present
+   - ensure `emailNotifications.sendJobAlertEmail` internal action is present
 3. Smoke check critical table:
    - `npx convex data crawlOptimisation --limit 5 --format json`
    - `npx convex data crawlQueue --limit 20 --format json`
+   - `npx convex data emailNotifications --limit 20 --format json`
 
 ## Crawl Queue Operations
 

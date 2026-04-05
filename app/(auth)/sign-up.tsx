@@ -123,7 +123,7 @@ export default function SignUpScreen() {
           <View style={[styles.container, isDesktop && styles.containerDesktop]}>
             <View style={[styles.contentWrap, isDesktop && styles.contentWrapDesktop]}>
               <View style={[styles.header, isDesktop && styles.headerDesktop]}>
-                <Text style={styles.eyebrow}>Kinetic Career Stack</Text>
+                <Text style={styles.eyebrow}>JobTracker</Text>
                 <Text style={styles.title}>{stage === "register" ? "Sign Up" : "Verify Email"}</Text>
                 <Text style={styles.subtitle}>
                   {stage === "register"

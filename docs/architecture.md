@@ -59,6 +59,10 @@ JobTracker is a mobile-first app where users:
 2. `jobs.fanoutAlerts` computes per-user relevance (role, skills, position level, location, degree).
 3. Alerts above threshold are inserted.
 4. Very high relevance can schedule push notification action.
+5. Very high relevance can also enqueue an email notification through Resend when:
+   - the user has an email address, and
+   - `emailNotificationsEnabled` is not disabled.
+6. Users can control this behavior from Profile (`app/(tabs)/profile.tsx`) via the Email Notifications toggle.
 
 ### Company Card -> Relevant Jobs View
 
@@ -83,15 +87,16 @@ JobTracker is a mobile-first app where users:
 
 - The dashboard (`app/(tabs)/index.tsx`) now keeps the onboarding-only widget visible until both requirements are completed:
   - Profile is updated (role/preferences signal fields are present).
-  - Tracked companies count reaches at least `3`.
+  - Tracked companies count reaches at least `1`.
 - In this gated state, alert cards, tracked companies strip, insights, and the regular dashboard hero are hidden.
 - The onboarding widget provides direct actions to:
   - open Profile and complete role/preferences setup.
-  - open Discover and track companies until progress reaches `3/3`.
+  - open Discover and track companies until progress reaches `1/1`.
 - The widget includes `Skip onboarding`, which hides onboarding for the current session.
   - On web, this is persisted in `sessionStorage` and keyed by the active Clerk auth session id.
   - A browser refresh keeps skip behavior for that same signed-in session.
   - After sign-out/sign-in (new auth session), onboarding is shown again unless completion requirements are met.
+- On first load, onboarding/dashboard rendering waits until profile + tracked-company queries resolve, showing a neutral loading state to avoid onboarding flicker.
 
 ### Custom Target Role Flow
 

@@ -14,6 +14,7 @@ Stores identity mapping (`tokenIdentifier`) and profile preferences used for ran
 - position level
 - location preference
 - Expo push token
+- email notification preference (`emailNotificationsEnabled`, defaults true for new users)
 
 Key index:
 
@@ -69,6 +70,21 @@ Key indexes:
 
 - `by_user`
 - `by_user_and_read`
+- `by_user_and_job`
+
+### `emailNotifications`
+
+Tracks email delivery attempts for job alerts:
+
+- `userId`, `jobId`, `companyId`
+- `status` (`pending | sent | failed`)
+- provider metadata (`providerMessageId`)
+- operational fields (`lastError`, `lastAttemptAt`)
+
+Key indexes:
+
+- `by_user`
+- `by_status`
 - `by_user_and_job`
 
 ### `savedJobs`

@@ -29,7 +29,7 @@ function SectionTitle({ title }: { title: string }) {
 }
 
 const DESKTOP_BREAKPOINT = 768;
-const MIN_TRACKED_COMPANIES_FOR_DASHBOARD = 3;
+const MIN_TRACKED_COMPANIES_FOR_DASHBOARD = 1;
 const DASHBOARD_ONBOARDING_SKIP_SESSION_KEY_PREFIX = "dashboardOnboardingSkip";
 
 export default function DashboardScreen() {
@@ -95,8 +95,12 @@ export default function DashboardScreen() {
     hasUpdatedProfile &&
     trackedCompanies.length >= MIN_TRACKED_COMPANIES_FOR_DASHBOARD;
 
+  const isOnboardingDecisionReady = !isLoading && trackedCompaniesQuery !== undefined;
+
   const shouldShowOnboardingWidget =
-    !hasSkippedOnboardingForSession && !hasMetAllOnboardingConditions;
+    isOnboardingDecisionReady &&
+    !hasSkippedOnboardingForSession &&
+    !hasMetAllOnboardingConditions;
 
   const marketEdgePercent = useMemo(() => {
     if (trackedCompanies.length === 0) {
@@ -134,7 +138,15 @@ export default function DashboardScreen() {
           ]}
           showsVerticalScrollIndicator={false}
         >
-          {shouldShowOnboardingWidget ? (
+          {!isOnboardingDecisionReady ? (
+            <View style={styles.loadingCard}>
+              <Text style={styles.kicker}>Loading</Text>
+              <Text style={styles.heroTitle}>Preparing your dashboard...</Text>
+              <Text style={styles.heroBody}>
+                We are checking your profile and tracked companies.
+              </Text>
+            </View>
+          ) : shouldShowOnboardingWidget ? (
             <View style={styles.onboardingCard}>
               <Text style={styles.kicker}>Welcome Setup</Text>
               <Text style={styles.heroTitle}>Complete onboarding to unlock your dashboard.</Text>
@@ -162,7 +174,7 @@ export default function DashboardScreen() {
                 </View>
 
                 <View style={styles.onboardingStep}>
-                  <Text style={styles.onboardingStepTitle}>2. Track 3 companies</Text>
+                  <Text style={styles.onboardingStepTitle}>2. Track at least 1 company</Text>
                   <Text style={styles.onboardingStepBody}>
                     Progress: {trackedCompanies.length}/{MIN_TRACKED_COMPANIES_FOR_DASHBOARD}
                   </Text>
@@ -328,6 +340,14 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     gap: 14,
+    padding: 18,
+  },
+  loadingCard: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.1)",
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 10,
     padding: 18,
   },
   onboardingChecklist: {

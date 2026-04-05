@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -68,6 +69,7 @@ export default function ProfileScreen() {
     useState<"remote" | "hybrid" | "onsite">("remote");
   const [locationCity, setLocationCity] = useState("");
   const [locationCountry, setLocationCountry] = useState("");
+  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "error">("idle");
@@ -90,6 +92,7 @@ export default function ProfileScreen() {
     setLocationPreference(user.locationPreference ?? "remote");
     setLocationCity(user.locationCity ?? "");
     setLocationCountry(user.locationCountry ?? "");
+    setEmailNotificationsEnabled(user.emailNotificationsEnabled ?? true);
   }, [userKey, user]);
 
   const selectedRoleLabel = useMemo(() => {
@@ -205,6 +208,7 @@ export default function ProfileScreen() {
         locationPreference,
         locationCity: locationPreference === "onsite" ? locationCity.trim() : "",
         locationCountry: locationPreference === "onsite" ? locationCountry.trim() : "",
+        emailNotificationsEnabled,
       });
 
       setSaveState("saved");
@@ -519,6 +523,27 @@ export default function ProfileScreen() {
               ) : null}
             </View>
 
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Email Notifications</Text>
+              <View style={styles.notificationRow}>
+                <View style={styles.notificationCopy}>
+                  <Text style={styles.notificationTitle}>Job alert emails</Text>
+                  <Text style={styles.helperText}>
+                    Receive relevant job-alert emails for high-match opportunities.
+                  </Text>
+                </View>
+                <Switch
+                  onValueChange={(value) => {
+                    setEmailNotificationsEnabled(value);
+                    resetSaveState();
+                  }}
+                  thumbColor={emailNotificationsEnabled ? colors.surfaceContainerLowest : undefined}
+                  trackColor={{ false: "rgba(28,27,27,0.2)", true: colors.primary }}
+                  value={emailNotificationsEnabled}
+                />
+              </View>
+            </View>
+
             {saveState === "saved" ? (
               <Text style={[styles.saveMessage, styles.saveMessageSuccess]}>
                 Profile saved.
@@ -803,6 +828,28 @@ const styles = StyleSheet.create({
   },
   locationPillLabelSelected: {
     color: colors.surfaceContainerLowest,
+  },
+  notificationRow: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.12)",
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 58,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  notificationCopy: {
+    flex: 1,
+    gap: 4,
+    paddingRight: 12,
+  },
+  notificationTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 13,
   },
   pressed: {
     opacity: 0.86,

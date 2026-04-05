@@ -28,6 +28,7 @@ export default defineSchema({
     locationCity: v.optional(v.string()),
     locationCountry: v.optional(v.string()),
     expoPushToken: v.optional(v.string()),
+    emailNotificationsEnabled: v.optional(v.boolean()),
   }).index("by_token_identifier", ["tokenIdentifier"]),
 
   companies: defineTable({
@@ -79,6 +80,23 @@ export default defineSchema({
   })
     .index("by_user", ["userId"])
     .index("by_user_and_read", ["userId", "isRead"])
+    .index("by_user_and_job", ["userId", "jobId"]),
+
+  emailNotifications: defineTable({
+    userId: v.id("users"),
+    jobId: v.id("jobs"),
+    companyId: v.id("companies"),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("sent"),
+      v.literal("failed"),
+    ),
+    providerMessageId: v.optional(v.string()),
+    lastError: v.optional(v.string()),
+    lastAttemptAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"])
     .index("by_user_and_job", ["userId", "jobId"]),
 
   savedJobs: defineTable({
