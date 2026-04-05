@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/clerk-expo";
 import { useMutation } from "convex/react";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
@@ -15,6 +16,7 @@ type ExpoExtra = {
 };
 
 export function usePushNotifications() {
+  const { isLoaded, isSignedIn } = useAuth();
   const storePushToken = useMutation(api.users.storePushToken);
   const [permissionStatus, setPermissionStatus] =
     useState<NotificationPermissionStatus>("unavailable");
@@ -26,6 +28,12 @@ export function usePushNotifications() {
   }, []);
 
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) {
+      setPermissionStatus("unavailable");
+      setToken(null);
+      return;
+    }
+
     let active = true;
 
     const registerForPush = async () => {
@@ -68,7 +76,7 @@ export function usePushNotifications() {
     return () => {
       active = false;
     };
-  }, [projectId, storePushToken]);
+  }, [isLoaded, isSignedIn, projectId, storePushToken]);
 
   return { permissionStatus, token };
 }

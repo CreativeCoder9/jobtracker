@@ -33,7 +33,7 @@ const MIN_TRACKED_COMPANIES_FOR_DASHBOARD = 1;
 const DASHBOARD_ONBOARDING_SKIP_SESSION_KEY_PREFIX = "dashboardOnboardingSkip";
 
 export default function DashboardScreen() {
-  const { sessionId } = useAuth();
+  const { isLoaded, isSignedIn, sessionId } = useAuth();
   const { user, isLoading } = useCurrentUser();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -67,13 +67,19 @@ export default function DashboardScreen() {
     }
   }, [onboardingSkipSessionKey]);
 
-  const unreadAlertsQuery = useQuery(api.jobAlerts.listMyUnreadAlerts);
+  const unreadAlertsQuery = useQuery(
+    api.jobAlerts.listMyUnreadAlerts,
+    isSignedIn ? {} : "skip",
+  );
   const unreadAlerts = useMemo(() => unreadAlertsQuery ?? [], [unreadAlertsQuery]);
-  const allAlertsQuery = useQuery(api.jobAlerts.listMyAlerts);
+  const allAlertsQuery = useQuery(api.jobAlerts.listMyAlerts, isSignedIn ? {} : "skip");
   const allAlerts = useMemo(() => allAlertsQuery ?? [], [allAlertsQuery]);
-  const trackedCompaniesQuery = useQuery(api.trackedCompanies.listTrackedByMe);
+  const trackedCompaniesQuery = useQuery(
+    api.trackedCompanies.listTrackedByMe,
+    isSignedIn ? {} : "skip",
+  );
   const trackedCompanies = useMemo(() => trackedCompaniesQuery ?? [], [trackedCompaniesQuery]);
-  const alertCountsQuery = useQuery(api.jobAlerts.getAlertCounts);
+  const alertCountsQuery = useQuery(api.jobAlerts.getAlertCounts, isSignedIn ? {} : "skip");
   const alertCounts = useMemo(
     () => alertCountsQuery ?? { total: 0, unread: 0 },
     [alertCountsQuery],
@@ -118,6 +124,107 @@ export default function DashboardScreen() {
   const welcomeName =
     user?.firstName?.trim() || user?.name?.trim() || user?.email?.trim() || "there";
   const targetRoleLabel = user?.targetJobTitle?.trim() ?? "";
+
+  if (!isLoaded) {
+    return null;
+  }
+
+  if (!isSignedIn) {
+    return (
+      <View style={styles.screen}>
+        <GlassHeader title="Dream Board" />
+        <GridSurface>
+          <ScrollView
+            contentContainerStyle={[
+              styles.content,
+              {
+                paddingTop: isDesktop ? 32 : insets.top + 88,
+                paddingLeft: isDesktop ? 252 : 20,
+                paddingBottom: 24,
+              },
+            ]}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.onboardingCard}>
+              <Text style={styles.kicker}>Welcome</Text>
+              <Text style={styles.heroTitle}>Track smarter, not harder.</Text>
+              <Text style={styles.heroBody}>
+                JobTracker finds new roles at companies you care about, scores each role against
+                your profile, and highlights what is most relevant first.
+              </Text>
+              <View style={styles.guestCtaRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.navigate("/(auth)/sign-in")}
+                  style={({ pressed }) => [
+                    styles.guestPrimaryAction,
+                    pressed && styles.discoverLinkPressed,
+                  ]}
+                >
+                  <Text style={styles.guestPrimaryActionLabel}>Sign in to personalize</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.navigate("/(tabs)/discover")}
+                  style={({ pressed }) => [
+                    styles.onboardingAction,
+                    pressed && styles.discoverLinkPressed,
+                  ]}
+                >
+                  <Text style={styles.onboardingActionLabel}>Explore companies</Text>
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <SectionTitle title="How It Helps" />
+              <View style={styles.guestFeatureList}>
+                <View style={styles.guestFeatureCard}>
+                  <Text style={styles.guestFeatureTitle}>Personalized matching</Text>
+                  <Text style={styles.guestFeatureBody}>
+                    Relevance scoring uses your role, skills, level, degree, and location
+                    preferences.
+                  </Text>
+                </View>
+                <View style={styles.guestFeatureCard}>
+                  <Text style={styles.guestFeatureTitle}>Signal over noise</Text>
+                  <Text style={styles.guestFeatureBody}>
+                    You see high-fit roles first instead of scrolling through low-relevance
+                    postings.
+                  </Text>
+                </View>
+                <View style={styles.guestFeatureCard}>
+                  <Text style={styles.guestFeatureTitle}>Actionable alerts</Text>
+                  <Text style={styles.guestFeatureBody}>
+                    Keep everything in one flow with job alerts, saved roles, and optional email
+                    notifications.
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <SectionTitle title="Get Started" />
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>1. Sign in and complete profile</Text>
+                <Text style={styles.emptyBody}>
+                  Set target role and preferences so relevance scoring can work for you.
+                </Text>
+                <Text style={styles.emptyTitle}>2. Track companies</Text>
+                <Text style={styles.emptyBody}>
+                  Follow companies from Discover to activate your dashboard and alerts.
+                </Text>
+                <Text style={styles.emptyTitle}>3. Review matched opportunities</Text>
+                <Text style={styles.emptyBody}>
+                  Open job cards to see relevance scores and why each role matches.
+                </Text>
+              </View>
+            </View>
+          </ScrollView>
+        </GridSurface>
+      </View>
+    );
+  }
 
   const onAlertPress = (_alertId: Id<"jobAlerts">, jobId: Id<"jobs">) => {
     router.push(`/job/${jobId}`);
@@ -402,6 +509,52 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.7,
     textTransform: "uppercase",
+  },
+  guestCtaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 2,
+  },
+  guestPrimaryAction: {
+    alignSelf: "flex-start",
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+    borderRadius: 9999,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  guestPrimaryActionLabel: {
+    color: colors.surfaceContainerLowest,
+    fontFamily: fonts.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  guestFeatureList: {
+    gap: 10,
+  },
+  guestFeatureCard: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.1)",
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 8,
+    padding: 14,
+  },
+  guestFeatureTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  guestFeatureBody: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
   },
   kicker: {
     color: colors.secondary,

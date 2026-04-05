@@ -1,4 +1,6 @@
+import { useAuth } from "@clerk/clerk-expo";
 import { useMutation, useQuery } from "convex/react";
+import { router } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { api } from "../convex/_generated/api";
@@ -26,6 +28,7 @@ export function CompanyCard({
   highlighted = false,
   onPress,
 }: CompanyCardProps) {
+  const { isSignedIn } = useAuth();
   const isTracked = useQuery(api.trackedCompanies.isTracked, { companyId: company._id });
   const track = useMutation(api.trackedCompanies.track);
   const untrack = useMutation(api.trackedCompanies.untrack);
@@ -34,14 +37,22 @@ export function CompanyCard({
   const tracking = isTracked === true;
 
   const toggleTrack = async () => {
+    if (!isSignedIn) {
+      router.push("/(auth)/sign-in");
+      return;
+    }
     if (!trackingStateKnown) {
       return;
     }
-    if (tracking) {
-      await untrack({ companyId: company._id });
-      return;
+    try {
+      if (tracking) {
+        await untrack({ companyId: company._id });
+        return;
+      }
+      await track({ companyId: company._id });
+    } catch (error) {
+      console.warn("Failed to toggle tracked company", error);
     }
-    await track({ companyId: company._id });
   };
 
   return (

@@ -12,5 +12,5 @@ export default function Index() {
     return <Redirect href={"/(tabs)" as never} />;
   }
 
-  return <Redirect href={"/(auth)/sign-in" as never} />;
+  return <Redirect href={"/(tabs)" as never} />;
 }

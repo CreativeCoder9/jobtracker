@@ -4,10 +4,11 @@
 
 JobTracker is a mobile-first app where users:
 
-1. Sign in with Clerk
-2. Track companies
-3. Set profile preferences (role, level, location)
-4. Receive relevance-ranked job alerts
+1. Explore companies and job pages without mandatory login
+2. Sign in with Clerk to unlock personalized features
+3. Track companies
+4. Set profile preferences (role, level, location)
+5. Receive relevance-ranked job alerts
 
 ## App Layers
 
@@ -31,6 +32,23 @@ JobTracker is a mobile-first app where users:
 - Clerk provides user identity in client and server contexts.
 - Convex uses JWT validation configured in `convex/auth.config.ts`.
 - `useCurrentUser` ensures a Convex `users` row exists for signed-in Clerk users.
+- App routing is guest-first:
+  - `app/index.tsx` sends both signed-in and signed-out users to `/(tabs)` (dashboard route). Dashboard itself renders guest or authenticated content based on auth state.
+  - `app/(tabs)/_layout.tsx` no longer globally blocks tabs for signed-out users.
+- Auth is enforced only where required:
+  - `app/(tabs)/index.tsx` (dashboard) is accessible to signed-out users and renders a guest onboarding/landing experience.
+  - `app/(tabs)/profile.tsx` redirects signed-out users to `/(auth)/sign-in`.
+  - Auth-required actions (track, save, mark-read, push-token registration) redirect or no-op safely when signed out.
+
+### Dashboard Guest Experience
+
+- Guests can open dashboard (`app/(tabs)/index.tsx`) without authentication.
+- For guests, dashboard content is replaced with product-orientation content:
+  - value proposition summary
+  - core feature highlights
+  - simple 3-step get-started flow
+  - CTA to sign in and CTA to explore Discover
+- Signed-in users continue to use the onboarding gate + full dashboard behavior.
 
 ## Core Backend Domains
 

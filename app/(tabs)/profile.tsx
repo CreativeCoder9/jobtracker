@@ -1,6 +1,6 @@
-import { useClerk } from "@clerk/clerk-expo";
+import { useAuth, useClerk } from "@clerk/clerk-expo";
 import { useMutation, useQuery } from "convex/react";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   Pressable,
@@ -38,6 +38,7 @@ const positionLevelOptions = [
 ];
 
 export default function ProfileScreen() {
+  const { isLoaded, isSignedIn } = useAuth();
   usePushNotifications();
 
   const { signOut } = useClerk();
@@ -233,6 +234,14 @@ export default function ProfileScreen() {
   };
 
   const isSaveDisabled = isLoading || isSaving;
+
+  if (!isLoaded) {
+    return null;
+  }
+
+  if (!isSignedIn) {
+    return <Redirect href={"/(auth)/sign-in" as never} />;
+  }
 
   return (
     <View style={styles.screen}>

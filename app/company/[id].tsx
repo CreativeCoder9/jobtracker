@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/clerk-expo";
 import { useMutation, useQuery } from "convex/react";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -34,6 +35,7 @@ function scoreColor(score: number) {
 
 
 export default function CompanyJobsScreen() {
+  const { isSignedIn } = useAuth();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
@@ -59,6 +61,10 @@ export default function CompanyJobsScreen() {
 
   const toggleTrack = async () => {
     if (!companyId || isTrackBusy || !trackingStateKnown) {
+      return;
+    }
+    if (!isSignedIn) {
+      router.push("/(auth)/sign-in");
       return;
     }
     try {

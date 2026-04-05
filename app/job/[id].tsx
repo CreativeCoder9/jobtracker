@@ -1,6 +1,7 @@
+import { useAuth } from "@clerk/clerk-expo";
 import { useMutation, useQuery } from "convex/react";
 import { Ionicons } from "@expo/vector-icons";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -89,6 +90,7 @@ function segmentParagraphs(content: string): string[] {
   return segmented;
 }
 export default function JobDetailScreen() {
+  const { isSignedIn } = useAuth();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
@@ -112,6 +114,10 @@ export default function JobDetailScreen() {
 
   const onToggleSaved = async () => {
     if (!jobId || typeof isSaved !== "boolean" || isBookmarkBusy) {
+      return;
+    }
+    if (!isSignedIn) {
+      router.push("/(auth)/sign-in");
       return;
     }
 
@@ -148,6 +154,10 @@ export default function JobDetailScreen() {
 
   const onMarkRead = async () => {
     if (!alert || alert.isRead || isMarkReadBusy) {
+      return;
+    }
+    if (!isSignedIn) {
+      router.push("/(auth)/sign-in");
       return;
     }
 
