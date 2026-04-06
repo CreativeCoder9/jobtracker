@@ -66,6 +66,28 @@ function calculateTitleScore(
     ) {
       return 20;
     }
+
+    // Score based on how many role-label keywords appear in the job title.
+    // More keywords matched → higher score, up to 40 (exact match).
+    // e.g. "Frontend Engineer" (2 keywords) vs "Frontend Software Engineer" → 2/2 = 40
+    // e.g. "Machine Learning Engineer" (3 keywords) vs "Staff Engineer" → 1/3 = ~13
+    const roleLabel = getRoleLabelByKey(resolvedTargetRoleKey);
+    if (roleLabel) {
+      const roleLabelTokens = tokenize(roleLabel).filter(
+        (t) => !LEVEL_PREFIXES.has(t),
+      );
+      const jobTitleTokens = new Set(
+        tokenize(jobTitle).filter((t) => !LEVEL_PREFIXES.has(t)),
+      );
+      if (roleLabelTokens.length > 0) {
+        const matched = roleLabelTokens.filter((t) => jobTitleTokens.has(t)).length;
+        const ratio = matched / roleLabelTokens.length;
+        // Require at least 50% keyword overlap to award any points
+        if (ratio >= 0.5) {
+          return Math.round(ratio * 40);
+        }
+      }
+    }
   }
 
   if (!targetJobTitle) {
@@ -251,7 +273,8 @@ function calculateLocationScore(
   locationCountry?: string,
 ): number {
   if (!locationPreference) {
-    return 0;
+    // No location preference means the user is open to any location — full score.
+    return 20;
   }
 
   const normalizedLocation = jobLocation.toLowerCase();
@@ -477,6 +500,8 @@ export function calculateRelevance(
   let locationReason: string | null = null;
   if (locationScore >= 20 && user.locationPreference) {
     locationReason = `This role matches your ${user.locationPreference} preference`;
+  } else if (locationScore >= 20 && !user.locationPreference) {
+    locationReason = `You're open to any location — this role is a match`;
   } else if (locationScore >= 15 && user.locationPreference) {
     locationReason = `This role is in your preferred city`;
   } else if (locationScore >= 5 && user.locationPreference) {
