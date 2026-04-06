@@ -17,7 +17,9 @@ export default function JobsScreen() {
   const isDesktop = width >= 768;
 
   const groupedJobsQuery = useQuery(api.jobs.listByMyCrawlKeys, isSignedIn ? {} : "skip");
+  const savedJobsQuery = useQuery(api.savedJobs.listMySaved, isSignedIn ? {} : "skip");
   const groups = groupedJobsQuery ?? [];
+  const savedJobs = savedJobsQuery ?? [];
   const totalJobs = groups.reduce((count, group) => count + group.jobs.length, 0);
 
   if (!isLoaded) {
@@ -53,16 +55,9 @@ export default function JobsScreen() {
                 <Text style={styles.actionLabel}>Sign In</Text>
               </Pressable>
             </View>
-          ) : groupedJobsQuery === undefined ? (
+          ) : groupedJobsQuery === undefined || savedJobsQuery === undefined ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>Loading jobs...</Text>
-            </View>
-          ) : groups.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No jobs found yet</Text>
-              <Text style={styles.emptyBody}>
-                Follow more companies to expand your pipeline and discover new opportunities.
-              </Text>
             </View>
           ) : (
             <>
@@ -74,40 +69,85 @@ export default function JobsScreen() {
                 </Text>
               </View>
 
-              {groups.map((group) => (
-                <View key={group.company._id} style={styles.companyBlock}>
-                  <View style={styles.companyHeader}>
-                    <Text style={styles.companyName}>{group.company.name}</Text>
-                    <Tag label={`${group.jobs.length} jobs`} />
-                  </View>
-                  <View style={styles.jobList}>
-                    {group.jobs.map((job) => (
+              <View style={styles.savedSection}>
+                <View style={styles.savedHeader}>
+                  <Text style={styles.savedTitle}>Saved Jobs</Text>
+                  <Tag label={`${savedJobs.length} saved`} />
+                </View>
+                {savedJobs.length > 0 ? (
+                  <View style={styles.savedList}>
+                    {savedJobs.map((item) => (
                       <Pressable
                         accessibilityRole="button"
-                        key={job._id}
-                        onPress={() => router.push(`/job/${job._id}`)}
-                        style={({ pressed }) => [styles.jobCard, pressed && styles.pressed]}
+                        key={item._id}
+                        onPress={() => router.push(`/job/${item.job._id}`)}
+                        style={({ pressed }) => [styles.savedItem, pressed && styles.pressed]}
                       >
-                        <View style={styles.jobTop}>
-                          <Text numberOfLines={2} style={styles.jobTitle}>
-                            {job.title}
-                          </Text>
-                          <View style={styles.jobKeyBadge}>
-                            <Text style={styles.jobKeyBadgeLabel}>active role</Text>
-                          </View>
-                        </View>
-                        <Text style={styles.jobMeta}>
-                          {job.location} {"\u2022"} {job.employmentType}
+                        <Text numberOfLines={2} style={styles.savedItemTitle}>
+                          {item.job.title}
                         </Text>
-                        {job.salaryRange ? <Text style={styles.jobSalary}>{job.salaryRange}</Text> : null}
-                        <Text numberOfLines={2} style={styles.jobDescription}>
-                          {job.description}
+                        <Text numberOfLines={1} style={styles.savedItemMeta}>
+                          {item.company?.name ?? "Unknown Company"}
+                        </Text>
+                        <Text numberOfLines={1} style={styles.savedItemMeta}>
+                          {item.job.location}
                         </Text>
                       </Pressable>
                     ))}
                   </View>
+                ) : (
+                  <View style={styles.savedEmptyCard}>
+                    <Text style={styles.savedEmptyTitle}>No saved jobs found</Text>
+                    <Text style={styles.savedEmptyBody}>
+                      Save jobs from role details to pin them here.
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {groups.length === 0 ? (
+                <View style={styles.emptyCard}>
+                  <Text style={styles.emptyTitle}>No jobs found yet</Text>
+                  <Text style={styles.emptyBody}>
+                    Follow more companies to expand your pipeline and discover new opportunities.
+                  </Text>
                 </View>
-              ))}
+              ) : (
+                groups.map((group) => (
+                  <View key={group.company._id} style={styles.companyBlock}>
+                    <View style={styles.companyHeader}>
+                      <Text style={styles.companyName}>{group.company.name}</Text>
+                      <Tag label={`${group.jobs.length} jobs`} />
+                    </View>
+                    <View style={styles.jobList}>
+                      {group.jobs.map((job) => (
+                        <Pressable
+                          accessibilityRole="button"
+                          key={job._id}
+                          onPress={() => router.push(`/job/${job._id}`)}
+                          style={({ pressed }) => [styles.jobCard, pressed && styles.pressed]}
+                        >
+                          <View style={styles.jobTop}>
+                            <Text numberOfLines={2} style={styles.jobTitle}>
+                              {job.title}
+                            </Text>
+                            <View style={styles.jobKeyBadge}>
+                              <Text style={styles.jobKeyBadgeLabel}>active role</Text>
+                            </View>
+                          </View>
+                          <Text style={styles.jobMeta}>
+                            {job.location} {"\u2022"} {job.employmentType}
+                          </Text>
+                          {job.salaryRange ? <Text style={styles.jobSalary}>{job.salaryRange}</Text> : null}
+                          <Text numberOfLines={2} style={styles.jobDescription}>
+                            {job.description}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                ))
+              )}
             </>
           )}
         </ScrollView>
@@ -155,6 +195,63 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 13,
     lineHeight: 18,
+  },
+  savedSection: {
+    gap: 10,
+  },
+  savedHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  savedTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.headline,
+    fontSize: 18,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  savedList: {
+    gap: 10,
+  },
+  savedItem: {
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: "rgba(28,27,27,0.1)",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    gap: 4,
+    padding: 14,
+  },
+  savedItemTitle: {
+    color: colors.onSurface,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 14,
+  },
+  savedItemMeta: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  savedEmptyCard: {
+    backgroundColor: "rgba(210,64,49,0.08)",
+    borderColor: "rgba(210,64,49,0.35)",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    gap: 6,
+    padding: 14,
+  },
+  savedEmptyTitle: {
+    color: colors.primary,
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+    textTransform: "uppercase",
+  },
+  savedEmptyBody: {
+    color: colors.onSurfaceVariant,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    lineHeight: 17,
   },
   companyBlock: {
     gap: 10,
