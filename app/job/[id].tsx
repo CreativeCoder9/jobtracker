@@ -23,17 +23,8 @@ import { Card } from "../../components/ui/Card";
 import { GridSurface } from "../../components/ui/GridSurface";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { getRelevanceRingColor } from "../../constants/relevance";
 import { colors, fonts, radius } from "../../constants/theme";
-
-function ringColor(score: number) {
-  if (score >= 85) {
-    return colors.secondaryContainer;
-  }
-  if (score >= 70) {
-    return colors.primaryContainer;
-  }
-  return colors.outline;
-}
 
 function splitParagraphs(content: string): string[] {
   return content
@@ -319,7 +310,7 @@ export default function JobDetailScreen() {
                         cy={ringSize / 2}
                         fill="none"
                         r={radiusValue}
-                        stroke={ringColor(score ?? 0)}
+                        stroke={getRelevanceRingColor(score ?? 0)}
                         strokeDasharray={`${progress}, ${circumference}`}
                         strokeLinecap="round"
                         strokeWidth={strokeWidth}

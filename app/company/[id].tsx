@@ -26,17 +26,8 @@ import {
   isTrackLimitReachedError,
   MAX_TRACKED_COMPANIES_PER_USER,
 } from "../../constants/tracking";
+import { getRelevanceRingColor } from "../../constants/relevance";
 import { colors, fonts, radius } from "../../constants/theme";
-
-function scoreColor(score: number) {
-  if (score >= 85) {
-    return colors.secondaryContainer;
-  }
-  if (score >= 70) {
-    return colors.primaryContainer;
-  }
-  return colors.outline;
-}
 
 
 
@@ -300,7 +291,7 @@ export default function CompanyJobsScreen() {
                             cy={ringSize / 2}
                             fill="none"
                             r={radiusValue}
-                            stroke={scoreColor(clampedScore)}
+                            stroke={getRelevanceRingColor(clampedScore)}
                             strokeDasharray={`${progress}, ${circumference}`}
                             strokeLinecap="round"
                             strokeWidth={strokeWidth}

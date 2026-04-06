@@ -2,6 +2,7 @@ import type { Id } from "../convex/_generated/dataModel";
 import { Pressable, StyleSheet, Text, View, Image } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
+import { getRelevanceRingColor } from "../constants/relevance";
 import { colors, fonts, radius } from "../constants/theme";
 import { Tag } from "./ui/Tag";
 
@@ -47,16 +48,6 @@ function toRelativeTime(timestamp: number): string {
 
   const days = Math.max(1, Math.floor(diffMs / day));
   return `${days}d ago`;
-}
-
-function scoreColor(score: number) {
-  if (score >= 85) {
-    return colors.secondaryContainer;
-  }
-  if (score >= 70) {
-    return colors.primaryContainer;
-  }
-  return colors.outline;
 }
 
 export function JobAlertCard({ alert, onPress }: JobAlertCardProps) {
@@ -118,7 +109,7 @@ export function JobAlertCard({ alert, onPress }: JobAlertCardProps) {
             cy={ringSize / 2}
             fill="none"
             r={radiusValue}
-            stroke={scoreColor(clampedScore)}
+            stroke={getRelevanceRingColor(clampedScore)}
             strokeDasharray={`${progress}, ${circumference}`}
             strokeLinecap="round"
             strokeWidth={strokeWidth}
