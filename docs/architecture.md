@@ -16,17 +16,30 @@ JobTracker is a mobile-first app where users:
 - Client data access: `useQuery` and `useMutation` via Convex React client
 - Backend logic: `convex/*.ts`
 - Persistence: Convex tables in `convex/schema.ts`
+- Web app shell/PWA files: `public/index.html`, `public/manifest.webmanifest`, `public/service-worker.js`
 
 ## Routing Structure
 
 - Root providers/layout: `app/_layout.tsx`
 - Auth routes: `app/(auth)/...`
+  - Includes `sign-in.tsx`, `sign-up.tsx`, and `forgot-password.tsx`.
 - Main tabs: `app/(tabs)/index.tsx`, `discover.tsx`, `jobs.tsx`, `profile.tsx`
 - Desktop navigation uses `components/ui/DesktopSidebar.tsx`, with the app version label pinned at the bottom of the sidebar.
 - `/home` and `app/(tabs)/home.tsx` were removed; use `/(tabs)` as the dashboard entry route.
 - Job details: `app/job/[id].tsx`
 - Company relevant-jobs view: `app/company/[id].tsx`
-- Saved jobs in profile navigate to job details (`/job/[id]`) from `app/(tabs)/profile.tsx`.
+- Saved jobs are surfaced at the top of the Jobs tab (`app/(tabs)/jobs.tsx`) when at least one bookmark exists; each item deep-links to `/job/[id]`.
+
+## Web PWA Layer
+
+- Web template is customized via `public/index.html` (Expo single-page web output template).
+- Installability is enabled with:
+  - Web App Manifest at `public/manifest.webmanifest`
+  - app icons at `public/icons/icon-192.png` and `public/icons/icon-512.png`
+  - manifest + theme metadata tags in `public/index.html`
+- Offline/app-shell behavior:
+  - `public/service-worker.js` registers from `public/index.html`
+  - service worker caches only static shell/bundle assets (`/_expo`, `/assets`, `/icons`) and does not cache API requests.
 
 ## Auth + Backend Integration
 
@@ -43,6 +56,16 @@ JobTracker is a mobile-first app where users:
 - Post-auth consistency behavior:
   - After successful sign-in/sign-up verification on web, auth screens perform a hard browser navigation to `/` so Convex/Clerk state is fully rehydrated before loading tabs.
   - Native keeps standard in-app route replacement to `/(tabs)`.
+- Sign-in state handling:
+  - `app/(auth)/sign-in.tsx` now handles Clerk multi-step statuses explicitly instead of treating all non-`complete` states as generic failure.
+  - Sign-in also exposes a prominent in-card `Forgot password?` link to `/(auth)/forgot-password` (in addition to the footer link) so recovery is always discoverable.
+  - `needs_second_factor` renders an in-form verification code step and calls `signIn.attemptSecondFactor`.
+  - `needs_new_password` shows explicit guidance to continue via `/(auth)/forgot-password`.
+- Forgot password flow (`app/(auth)/forgot-password.tsx`):
+  - Step 1: collect email and initialize reset with `signIn.create({ strategy: "reset_password_email_code", identifier })`.
+  - Step 2: verify reset code via `signIn.attemptFirstFactor`.
+  - Step 3: set new password via `signIn.resetPassword`.
+  - If password reset returns `complete`, the screen activates the new session and navigates exactly like sign-in/sign-up (hard navigation on web, route replace on native).
 
 ### Dashboard Guest Experience
 
@@ -109,13 +132,17 @@ JobTracker is a mobile-first app where users:
 ### Jobs Tab (Professional Job Board)
 
 1. User opens `app/(tabs)/jobs.tsx`.
-2. Screen calls `jobs.listByMyCrawlKeys`.
-3. Backend loads:
+2. Screen calls `savedJobs.listMySaved` and `jobs.listByMyCrawlKeys`.
+3. The pipeline header card (`Opportunity Pipeline` / `Your Job Board`) renders first.
+4. A `Saved Jobs` section renders directly below that header card.
+5. If no saved jobs exist, the section shows a highlighted `No saved jobs found` empty state.
+6. Screen then renders grouped tracked-company jobs.
+7. Backend loads:
    - current user
    - followed companies (`trackedCompanies.by_user`)
    - user crawl-key history (`users.generatedCrawlKeys`)
-4. For each followed company, backend loads recent jobs and keeps only rows where `jobs.crawlKey` matches the user's tracked-key set.
-5. UI renders grouped company sections in a professional job-board format, with job cards that deep-link to `app/job/[id].tsx`.
+8. For each followed company, backend loads recent jobs and keeps only rows where `jobs.crawlKey` matches the user's tracked-key set.
+9. UI renders grouped company sections in a professional job-board format, with job cards that deep-link to `app/job/[id].tsx`.
 
 ### Dashboard Insights Semantics
 
@@ -156,3 +183,11 @@ JobTracker is a mobile-first app where users:
 - Role overview and requirements text in `app/job/[id].tsx` are normalized before rendering.
 - The formatter removes bullet/numbered list markers from scraped descriptions/requirements and renders clean paragraph blocks with visual spacing.
 - When scraped content arrives as a single dense block, it is segmented by full stops into sentence-level blocks, with abbreviation normalization (for example `e. g.` -> `e.g.`) to avoid bad breaks.
+
+### Relevance Ring Color Rules
+
+- Relevance circles are standardized via `constants/relevance.ts` across dashboard alerts, company relevant-jobs, and job detail.
+- Threshold mapping:
+  - `<= 50%`: brown (`colors.outline`)
+  - `51% - 80%`: red (`colors.primaryContainer`)
+  - `> 80%`: blue (`colors.secondaryContainer`)

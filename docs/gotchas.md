@@ -236,3 +236,64 @@ When changing track/untrack behavior, verify:
 1. Existing tracked company re-track remains idempotent and does not fail at the limit.
 2. A new track beyond 10 fails with `TRACK_LIMIT_REACHED`.
 3. Frontend still surfaces the popup message in both discover cards and company detail screen.
+
+## 17) Clerk Sign-In Non-Complete Statuses Must Be Handled Explicitly
+
+Symptom:
+
+- Sign-in shows `Sign-in requires additional steps. Please try again.` even with correct credentials.
+
+Cause:
+
+- `signIn.create()` can return multi-step statuses (for example `needs_second_factor` or `needs_new_password`), and treating every non-`complete` status as a generic error blocks valid flows.
+
+Fix:
+
+- In `app/(auth)/sign-in.tsx`:
+  - handle `needs_second_factor` with a verification-code UI and `signIn.attemptSecondFactor`.
+  - handle `needs_new_password` with clear guidance to `/(auth)/forgot-password`.
+  - keep `complete` behavior unchanged (`setActive` + web hard-navigation).
+
+## 18) Forgot Password Flow Depends on Clerk First-Factor Sequence
+
+Current behavior:
+
+- Password reset runs in three stages in `app/(auth)/forgot-password.tsx`:
+  1. initialize reset code delivery (`signIn.create` with `strategy: "reset_password_email_code"` and `identifier`)
+  2. verify code (`attemptFirstFactor`)
+  3. set password (`resetPassword`)
+
+When modifying this flow, verify:
+
+1. `request_code -> verify_code -> set_password` stage transitions still happen in order.
+2. Successful completion activates the session and redirects using the same web/native behavior as sign-in.
+3. `needs_second_factor` is surfaced clearly (user should continue from sign-in if account enforces MFA).
+
+## 19) Keep Password Recovery Entry Visible on Sign-In
+
+Symptom:
+
+- Users cannot find how to reset password from sign-in.
+
+Cause:
+
+- Recovery link is only in low-visibility footer placement and may be missed.
+
+Fix:
+
+- Keep a prominent in-card `Forgot password?` link in `app/(auth)/sign-in.tsx` under the password field, while retaining footer navigation.
+
+## 20) PWA Service Worker Must Not Cache Convex/Auth API Traffic
+
+Symptom:
+
+- Stale authenticated state, delayed updates, or odd API behavior after adding PWA support.
+
+Cause:
+
+- Overly broad service-worker caching that intercepts non-static network requests.
+
+Fix:
+
+- In `public/service-worker.js`, cache only static shell assets and bundles.
+- Do not cache Convex/Clerk API calls; leave those network requests uncached and real-time.

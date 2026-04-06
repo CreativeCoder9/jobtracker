@@ -51,7 +51,6 @@ export default function ProfileScreen() {
   const addCustomTargetRole = useMutation(api.users.addCustomTargetRole);
   const targetRolesQuery = useQuery(api.users.listTargetRoles);
   const targetRoles = useMemo(() => targetRolesQuery ?? [], [targetRolesQuery]);
-  const savedJobs = useQuery(api.savedJobs.listMySaved) ?? [];
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -300,7 +299,7 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.formGroup}>
-              <Text style={styles.label}>Target Role</Text>
+              <Text style={styles.label}>Target Role (be specific)</Text>
               {!isRolePickerOpen && selectedRoleLabel ? (
                 <View style={styles.roleSelectionRow}>
                   <View style={styles.roleSelectedBadge}>
@@ -358,8 +357,8 @@ export default function ProfileScreen() {
                       <Text style={styles.helperText}>Loading role options...</Text>
                     ) : null}
                     {hasReachedRoleSearchThreshold &&
-                    targetRoles.length > 0 &&
-                    filteredRoles.length === 0 ? (
+                      targetRoles.length > 0 &&
+                      filteredRoles.length === 0 ? (
                       <Text style={styles.helperText}>No matching roles found.</Text>
                     ) : null}
                     {customRoleCandidate ? (
@@ -577,34 +576,6 @@ export default function ProfileScreen() {
             />
           </Card>
 
-          <View style={styles.savedSection}>
-            <Text style={styles.sectionTitle}>Saved Jobs</Text>
-            {savedJobs.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyTitle}>No saved jobs yet</Text>
-                <Text style={styles.emptyBody}>
-                  Bookmark roles from job details to keep them in your profile.
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.savedList}>
-                {savedJobs.map((item) => (
-                  <Pressable
-                    accessibilityRole="button"
-                    key={item._id}
-                    onPress={() => router.push(`/job/${item.job._id}`)}
-                    style={({ pressed }) => [styles.savedItemPressable, pressed && styles.pressed]}
-                  >
-                    <Card style={styles.savedItem}>
-                      <Text style={styles.savedTitle}>{item.job.title}</Text>
-                      <Text style={styles.savedMeta}>{item.company?.name ?? "Unknown Company"}</Text>
-                      <Text style={styles.savedMeta}>{item.job.location}</Text>
-                    </Card>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </View>
         </ScrollView>
       </GridSurface>
     </View>
@@ -872,55 +843,5 @@ const styles = StyleSheet.create({
   },
   saveMessageError: {
     color: colors.error,
-  },
-  savedSection: {
-    gap: 12,
-  },
-  sectionTitle: {
-    color: colors.onSurface,
-    fontFamily: fonts.headline,
-    fontSize: 20,
-    letterSpacing: 0.4,
-    textTransform: "uppercase",
-  },
-  emptyCard: {
-    backgroundColor: colors.surfaceContainerLowest,
-    borderColor: "rgba(28,27,27,0.1)",
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: 16,
-  },
-  emptyTitle: {
-    color: colors.onSurface,
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 14,
-  },
-  emptyBody: {
-    color: colors.onSurfaceVariant,
-    fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 6,
-  },
-  savedList: {
-    gap: 10,
-  },
-  savedItem: {
-    gap: 4,
-    padding: 14,
-  },
-  savedItemPressable: {
-    borderRadius: radius.lg,
-  },
-  savedTitle: {
-    color: colors.onSurface,
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 14,
-  },
-  savedMeta: {
-    color: colors.onSurfaceVariant,
-    fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 17,
   },
 });

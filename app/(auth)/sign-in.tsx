@@ -27,6 +27,36 @@ export default function SignInScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [secondFactorCode, setSecondFactorCode] = useState("");
+  const [secondFactorStrategy, setSecondFactorStrategy] = useState<string | null>(null);
+  const [needsSecondFactor, setNeedsSecondFactor] = useState(false);
+
+  const completeSession = async (createdSessionId: string | null) => {
+    if (!setActive) {
+      setError("Authentication is still loading. Please try again.");
+      return;
+    }
+    if (!createdSessionId) {
+      setError("Unable to activate session. Please try again.");
+      return;
+    }
+    await setActive({ session: createdSessionId });
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      window.location.assign("/");
+      return;
+    }
+    router.replace("/(tabs)");
+  };
+
+  const pickSecondFactorStrategy = (factors: any[] | null | undefined) => {
+    if (!factors?.length) return null;
+    const ordered = ["totp", "phone_code", "email_code", "backup_code"];
+    for (const strategy of ordered) {
+      const match = factors.find((factor) => factor?.strategy === strategy);
+      if (match?.strategy) return match.strategy as string;
+    }
+    return factors[0]?.strategy ?? null;
+  };
 
   const handleSignIn = async () => {
     if (!isLoaded) {
@@ -48,6 +78,9 @@ export default function SignInScreen() {
 
     setError(null);
     setIsSubmitting(true);
+    setNeedsSecondFactor(false);
+    setSecondFactorCode("");
+    setSecondFactorStrategy(null);
 
     try {
       const result = await signIn.create({
@@ -56,18 +89,67 @@ export default function SignInScreen() {
       });
 
       if (result.status === "complete") {
-        await setActive({ session: result.createdSessionId });
-        if (Platform.OS === "web" && typeof window !== "undefined") {
-          window.location.assign("/");
+        await completeSession(result.createdSessionId);
+        return;
+      }
+
+      if (result.status === "needs_second_factor") {
+        const strategy = pickSecondFactorStrategy(result.supportedSecondFactors as any[] | undefined);
+        if (!strategy) {
+          setError("A second factor is required, but no supported method was found for this account.");
           return;
         }
-        router.replace("/(tabs)");
-      } else {
-        setError("Sign-in requires additional steps. Please try again.");
+
+        setSecondFactorStrategy(strategy);
+        setNeedsSecondFactor(true);
+        setError(
+          strategy === "totp"
+            ? "Enter the code from your authenticator app."
+            : "Enter your second-factor verification code to complete sign-in.",
+        );
+        return;
       }
+
+      if (result.status === "needs_new_password") {
+        setError("This account requires a password reset. Use Forgot Password to continue.");
+        return;
+      }
+
+      setError(`Sign-in is not complete yet (status: ${result.status}).`);
     } catch (err: any) {
       const firstError = err?.errors?.[0]?.message as string | undefined;
       setError(firstError ?? "Unable to sign in. Please check your credentials.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSecondFactor = async () => {
+    if (!isLoaded || !secondFactorStrategy) return;
+
+    if (!secondFactorCode.trim()) {
+      setError("Please enter your second-factor code.");
+      return;
+    }
+
+    setError(null);
+    setIsSubmitting(true);
+
+    try {
+      const result = await signIn.attemptSecondFactor({
+        strategy: secondFactorStrategy as any,
+        code: secondFactorCode.trim(),
+      } as any);
+
+      if (result.status === "complete") {
+        await completeSession(result.createdSessionId);
+        return;
+      }
+
+      setError(`Second-factor verification is not complete yet (status: ${result.status}).`);
+    } catch (err: any) {
+      const firstError = err?.errors?.[0]?.message as string | undefined;
+      setError(firstError ?? "Unable to verify second factor. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -117,11 +199,45 @@ export default function SignInScreen() {
                       value={password}
                     />
                   </View>
+                  <View style={styles.forgotInlineRow}>
+                    <Link asChild href={"/(auth)/forgot-password" as never}>
+                      <Pressable>
+                        <Text style={styles.forgotInlineLink}>Forgot password?</Text>
+                      </Pressable>
+                    </Link>
+                  </View>
 
                   {error ? <Text style={styles.error}>{error}</Text> : null}
+                  {needsSecondFactor ? (
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.label}>Verification Code</Text>
+                      <TextInput
+                        keyboardType="number-pad"
+                        maxLength={8}
+                        onChangeText={setSecondFactorCode}
+                        onSubmitEditing={handleSecondFactor}
+                        placeholder="Enter 2FA code"
+                        placeholderTextColor={colors.onSurfaceVariant}
+                        style={styles.input}
+                        value={secondFactorCode}
+                      />
+                    </View>
+                  ) : null}
                   <View nativeID="clerk-captcha" />
 
-                  <Button disabled={isSubmitting} label={isSubmitting ? "Signing In..." : "Sign In"} onPress={handleSignIn} />
+                  <Button
+                    disabled={isSubmitting}
+                    label={
+                      isSubmitting
+                        ? needsSecondFactor
+                          ? "Verifying..."
+                          : "Signing In..."
+                        : needsSecondFactor
+                          ? "Verify Code"
+                          : "Sign In"
+                    }
+                    onPress={needsSecondFactor ? handleSecondFactor : handleSignIn}
+                  />
 
                   {!isLoaded ? (
                     <View style={styles.loadingRow}>
@@ -136,6 +252,14 @@ export default function SignInScreen() {
                   <Link asChild href="/(auth)/sign-up">
                     <Pressable>
                       <Text style={styles.footerLink}>Create an account</Text>
+                    </Pressable>
+                  </Link>
+                </View>
+                <View style={[styles.footer, styles.forgotFooter]}>
+                  <Text style={styles.footerText}>Forgot your password?</Text>
+                  <Link asChild href={"/(auth)/forgot-password" as never}>
+                    <Pressable>
+                      <Text style={styles.footerLink}>Reset it</Text>
                     </Pressable>
                   </Link>
                 </View>
@@ -266,6 +390,18 @@ const styles = StyleSheet.create({
   },
   footerDesktop: {
     marginTop: 24,
+  },
+  forgotFooter: {
+    marginTop: 10,
+  },
+  forgotInlineRow: {
+    alignItems: "flex-end",
+    marginTop: -4,
+  },
+  forgotInlineLink: {
+    color: colors.secondary,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 13,
   },
   footerText: {
     color: colors.onSurfaceVariant,
