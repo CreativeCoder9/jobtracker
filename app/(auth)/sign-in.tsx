@@ -50,13 +50,18 @@ export default function SignInScreen() {
 
   const pickSecondFactorStrategy = (factors: any[] | null | undefined) => {
     if (!factors?.length) return null;
-    const ordered = ["totp", "phone_code", "email_code", "backup_code"];
+    // Prefer delivery-based codes first so client-trust challenges can be completed
+    // without requiring an authenticator app.
+    const ordered = ["email_code", "phone_code", "totp", "backup_code"];
     for (const strategy of ordered) {
       const match = factors.find((factor) => factor?.strategy === strategy);
       if (match?.strategy) return match.strategy as string;
     }
     return factors[0]?.strategy ?? null;
   };
+
+  const isCodeDeliveryStrategy = (strategy: string) =>
+    strategy === "email_code" || strategy === "phone_code";
 
   const handleSignIn = async () => {
     if (!isLoaded) {
@@ -102,6 +107,28 @@ export default function SignInScreen() {
 
         setSecondFactorStrategy(strategy);
         setNeedsSecondFactor(true);
+
+        if (isCodeDeliveryStrategy(strategy)) {
+          try {
+            await signIn.prepareSecondFactor({
+              strategy: strategy as any,
+            });
+          } catch (err: any) {
+            const firstError = err?.errors?.[0]?.message as string | undefined;
+            setNeedsSecondFactor(false);
+            setSecondFactorStrategy(null);
+            setError(firstError ?? "Unable to send a verification code. Please try again.");
+            return;
+          }
+
+          setError(
+            strategy === "email_code"
+              ? "We sent a verification code to your email. Enter it to continue."
+              : "We sent a verification code to your phone. Enter it to continue.",
+          );
+          return;
+        }
+
         setError(
           strategy === "totp"
             ? "Enter the code from your authenticator app."

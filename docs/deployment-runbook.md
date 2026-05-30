@@ -51,6 +51,23 @@ This repo's `nixpacks.toml` is configured accordingly.
 3. Verify from CLI:
    - `npx convex data`
 
+## Clerk + Convex Auth Checks (Prod)
+
+For production auth issues that only appear on Dokploy/web:
+
+1. Confirm Dokploy runtime env vars are set for the web app:
+   - `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (must be a production key)
+   - `EXPO_PUBLIC_CONVEX_URL` (must point to the production Convex deployment)
+2. Confirm Convex deployment env var is set:
+   - `CLERK_JWT_ISSUER_DOMAIN` (must match the Clerk production Frontend API URL / issuer domain for this app)
+3. Deploy backend auth config changes after updating issuer:
+   - `npx convex deploy`
+4. In Clerk dashboard, verify:
+   - Convex integration is enabled for the production Clerk app.
+   - Production app domain/origin (Dokploy URL and custom domain if used) is allowed in Clerk.
+5. If Client Trust is enabled and sign-in returns `needs_second_factor`:
+   - app must call `signIn.prepareSecondFactor` for `email_code` / `phone_code` before prompting for OTP entry.
+
 ## Email Notification Configuration (Resend)
 
 Required environment variables for Convex functions:

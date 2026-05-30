@@ -60,6 +60,7 @@ JobTracker is a mobile-first app where users:
   - `app/(auth)/sign-in.tsx` now handles Clerk multi-step statuses explicitly instead of treating all non-`complete` states as generic failure.
   - Sign-in also exposes a prominent in-card `Forgot password?` link to `/(auth)/forgot-password` (in addition to the footer link) so recovery is always discoverable.
   - `needs_second_factor` renders an in-form verification code step and calls `signIn.attemptSecondFactor`.
+  - For `email_code` and `phone_code` second-factor strategies, sign-in now explicitly calls `signIn.prepareSecondFactor` first so Clerk actually dispatches the OTP before code entry.
   - `needs_new_password` shows explicit guidance to continue via `/(auth)/forgot-password`.
 - Forgot password flow (`app/(auth)/forgot-password.tsx`):
   - Step 1: collect email and initialize reset with `signIn.create({ strategy: "reset_password_email_code", identifier })`.

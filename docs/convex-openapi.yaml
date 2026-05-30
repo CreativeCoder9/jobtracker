@@ -1,0 +1,731 @@
+openapi: 3.0.3
+info:
+  title: JobTracker Convex HTTP API
+  version: 1.0.0
+  description: |
+    OpenAPI wrapper for this app's public Convex functions using Convex's built-in HTTP API.
+
+    Import this file into Postman, then replace the server URL with your Convex deployment URL.
+    For authenticated operations, send a Clerk JWT as `Authorization: Bearer <token>`.
+
+    Transport notes:
+    - Queries and mutations are exposed here via Convex's `POST /api/run/{module}/{function}` endpoint.
+    - Every request body uses `{ "args": { ... }, "format": "json" }`.
+    - Every response is wrapped in Convex's HTTP envelope with `status`, `value`, and optional `errorMessage`.
+servers:
+  - url: https://your-deployment.convex.cloud
+    description: "Replace with your Convex deployment URL, for example the value of `EXPO_PUBLIC_CONVEX_URL`."
+tags:
+  - name: Users
+  - name: Companies
+  - name: Jobs
+  - name: Tracked Companies
+  - name: Saved Jobs
+  - name: Job Alerts
+paths:
+  /api/run/users/upsertUser:
+    post:
+      tags: [Users]
+      summary: Create or refresh the signed-in user's profile shell
+      description: "Mirrors `users.upsertUser`."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsersUpsertRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/users/getMe:
+    post:
+      tags: [Users]
+      summary: Fetch the current signed-in user
+      description: "Mirrors `users.getMe`. Returns `null` when the bearer token is missing or invalid."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/users/listTargetRoles:
+    post:
+      tags: [Users]
+      summary: List standard and custom target-role options
+      description: "Mirrors `users.listTargetRoles`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/users/addCustomTargetRole:
+    post:
+      tags: [Users]
+      summary: Create a shared custom target role
+      description: "Mirrors `users.addCustomTargetRole`."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsersAddCustomTargetRoleRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/users/updateProfile:
+    post:
+      tags: [Users]
+      summary: Update profile and preference config
+      description: |
+        Mirrors `users.updateProfile`.
+        This is the main profile/config mutation used by the app for role, level, skills, location, and email notification preferences.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsersUpdateProfileRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/users/storePushToken:
+    post:
+      tags: [Users]
+      summary: Save the signed-in user's Expo push token
+      description: "Mirrors `users.storePushToken`."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsersStorePushTokenRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/companies/list:
+    post:
+      tags: [Companies]
+      summary: List companies
+      description: "Mirrors `companies.list`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompaniesListRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/companies/search:
+    post:
+      tags: [Companies]
+      summary: Search companies by name
+      description: "Mirrors `companies.search`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompaniesSearchRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/companies/getById:
+    post:
+      tags: [Companies]
+      summary: Fetch a company by id
+      description: "Mirrors `companies.getById`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/companies/getSpotlight:
+    post:
+      tags: [Companies]
+      summary: Fetch the current spotlight company
+      description: "Mirrors `companies.getSpotlight`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/companies/listIndustries:
+    post:
+      tags: [Companies]
+      summary: List available industries
+      description: "Mirrors `companies.listIndustries`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobs/getById:
+    post:
+      tags: [Jobs]
+      summary: Fetch a job with its company
+      description: "Mirrors `jobs.getById`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobs/listByCompany:
+    post:
+      tags: [Jobs]
+      summary: List jobs for a company
+      description: "Mirrors `jobs.listByCompany`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobs/listRelevantByCompanyForMe:
+    post:
+      tags: [Jobs]
+      summary: List personalized jobs for a company
+      description: "Mirrors `jobs.listRelevantByCompanyForMe`. Returns an empty array when unauthenticated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobs/listByMyCrawlKeys:
+    post:
+      tags: [Jobs]
+      summary: List grouped jobs for the current user's tracked crawl keys
+      description: "Mirrors `jobs.listByMyCrawlKeys`. Returns an empty array when unauthenticated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobs/getByCrawlKey:
+    post:
+      tags: [Jobs]
+      summary: Fetch a job by crawl key
+      description: "Mirrors `jobs.getByCrawlKey`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrawlKeyRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/trackedCompanies/track:
+    post:
+      tags: [Tracked Companies]
+      summary: Track a company for the current user
+      description: "Mirrors `trackedCompanies.track`."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/trackedCompanies/untrack:
+    post:
+      tags: [Tracked Companies]
+      summary: Untrack a company for the current user
+      description: "Mirrors `trackedCompanies.untrack`."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/trackedCompanies/listTrackedByMe:
+    post:
+      tags: [Tracked Companies]
+      summary: List companies tracked by the current user
+      description: "Mirrors `trackedCompanies.listTrackedByMe`. Returns an empty array when unauthenticated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/trackedCompanies/isTracked:
+    post:
+      tags: [Tracked Companies]
+      summary: Check whether the current user tracks a company
+      description: "Mirrors `trackedCompanies.isTracked`. Returns `false` when unauthenticated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/savedJobs/save:
+    post:
+      tags: [Saved Jobs]
+      summary: Save a job for the current user
+      description: "Mirrors `savedJobs.save`."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/savedJobs/unsave:
+    post:
+      tags: [Saved Jobs]
+      summary: Remove a saved job for the current user
+      description: "Mirrors `savedJobs.unsave`."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/savedJobs/isSaved:
+    post:
+      tags: [Saved Jobs]
+      summary: Check whether a job is saved
+      description: "Mirrors `savedJobs.isSaved`. Returns `false` when unauthenticated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/savedJobs/listMySaved:
+    post:
+      tags: [Saved Jobs]
+      summary: List saved jobs for the current user
+      description: "Mirrors `savedJobs.listMySaved`. Returns an empty array when unauthenticated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobAlerts/listMyAlerts:
+    post:
+      tags: [Job Alerts]
+      summary: List alerts for the current user
+      description: "Mirrors `jobAlerts.listMyAlerts`. Returns an empty array when unauthenticated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobAlerts/listMyUnreadAlerts:
+    post:
+      tags: [Job Alerts]
+      summary: List unread alerts for the current user
+      description: "Mirrors `jobAlerts.listMyUnreadAlerts`. Returns an empty array when unauthenticated."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobAlerts/getMyAlertForJob:
+    post:
+      tags: [Job Alerts]
+      summary: Fetch the current user's alert for a job
+      description: "Mirrors `jobAlerts.getMyAlertForJob`. Returns `null` when unauthenticated or absent."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobAlerts/markRead:
+    post:
+      tags: [Job Alerts]
+      summary: Mark one alert as read
+      description: "Mirrors `jobAlerts.markRead`."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertIdRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobAlerts/markAllRead:
+    post:
+      tags: [Job Alerts]
+      summary: Mark all of the current user's alerts as read
+      description: "Mirrors `jobAlerts.markAllRead`."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+  /api/run/jobAlerts/getAlertCounts:
+    post:
+      tags: [Job Alerts]
+      summary: Fetch alert totals for the current user
+      description: |
+        Mirrors `jobAlerts.getAlertCounts`.
+        Returns `{ total: 0, unread: 0 }` when unauthenticated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoArgsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ConvexEnvelope'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    ConvexEnvelope:
+      description: Convex HTTP API response envelope
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ConvexResponseEnvelope'
+  schemas:
+    ConvexResponseEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+          description: "`success` on success, `error` on application or transport-level failure."
+          enum: [success, error]
+        value:
+          description: "Function return value when `status` is `success`."
+          nullable: true
+        errorMessage:
+          type: string
+        errorData:
+          type: object
+          additionalProperties: true
+        logLines:
+          type: array
+          items:
+            type: string
+    NoArgsRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          type: object
+          additionalProperties: false
+          example: {}
+        format:
+          type: string
+          enum: [json]
+          default: json
+    CompanyIdArgs:
+      type: object
+      required: [companyId]
+      properties:
+        companyId:
+          type: string
+          description: "Convex document id from the `companies` table."
+          example: jd7f4f8r0z3r5k1y6v3v2n7mnh7a0v1k
+    CompanyIdRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/CompanyIdArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json
+    JobIdArgs:
+      type: object
+      required: [jobId]
+      properties:
+        jobId:
+          type: string
+          description: "Convex document id from the `jobs` table."
+          example: j57aq5k9s9m2v4d2xywhm6tq2n7a1bz5
+    JobIdRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/JobIdArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json
+    AlertIdArgs:
+      type: object
+      required: [alertId]
+      properties:
+        alertId:
+          type: string
+          description: "Convex document id from the `jobAlerts` table."
+          example: js7f4f8r0z3r5k1y6v3v2n7mnh7a0v1k
+    AlertIdRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/AlertIdArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json
+    CrawlKeyArgs:
+      type: object
+      required: [crawlKey]
+      properties:
+        crawlKey:
+          type: string
+          example: job|acme|software-engineer|remote
+    CrawlKeyRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/CrawlKeyArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json
+    CompaniesListArgs:
+      type: object
+      properties:
+        industry:
+          type: string
+          nullable: true
+          example: Software
+    CompaniesListRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/CompaniesListArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json
+    CompaniesSearchArgs:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          example: Microsoft
+    CompaniesSearchRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/CompaniesSearchArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json
+    UsersUpsertArgs:
+      type: object
+      properties:
+        name:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        avatarUrl:
+          type: string
+          format: uri
+    UsersUpsertRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/UsersUpsertArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json
+    UsersAddCustomTargetRoleArgs:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+          example: Staff Data Engineer
+    UsersAddCustomTargetRoleRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/UsersAddCustomTargetRoleArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json
+    UsersUpdateProfileArgs:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        targetJobTitle:
+          type: string
+        targetRoleKey:
+          type: string
+          description: "Preferred when you already know the canonical role key from `users.listTargetRoles`."
+        degree:
+          type: string
+        positionLevel:
+          type: string
+          enum: [intern, junior, mid, senior]
+        skills:
+          type: array
+          items:
+            type: string
+        locationPreference:
+          type: string
+          enum: [remote, hybrid, onsite]
+        locationCity:
+          type: string
+        locationCountry:
+          type: string
+        emailNotificationsEnabled:
+          type: boolean
+      example:
+        firstName: Suman
+        lastName: Kumar
+        targetRoleKey: software-engineer
+        degree: B.Tech Computer Science
+        positionLevel: senior
+        skills:
+          - TypeScript
+          - React
+          - Node.js
+        locationPreference: remote
+        locationCity: Bengaluru
+        locationCountry: India
+        emailNotificationsEnabled: true
+    UsersUpdateProfileRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/UsersUpdateProfileArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json
+    UsersStorePushTokenArgs:
+      type: object
+      required: [expoPushToken]
+      properties:
+        expoPushToken:
+          type: string
+          example: ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+    UsersStorePushTokenRequest:
+      type: object
+      required: [args]
+      properties:
+        args:
+          $ref: '#/components/schemas/UsersStorePushTokenArgs'
+        format:
+          type: string
+          enum: [json]
+          default: json

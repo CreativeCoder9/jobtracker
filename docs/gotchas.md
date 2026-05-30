@@ -297,3 +297,22 @@ Fix:
 
 - In `public/service-worker.js`, cache only static shell assets and bundles.
 - Do not cache Convex/Clerk API calls; leave those network requests uncached and real-time.
+
+## 21) Clerk Client Trust MFA Requires `prepareSecondFactor` for OTP Delivery
+
+Symptom:
+
+- Production sign-in (for example on Dokploy web) asks for a second-factor code, but no email/SMS OTP arrives.
+
+Cause:
+
+- Clerk can return `needs_second_factor` with a delivery strategy (`email_code` / `phone_code`).
+- Calling only `signIn.attemptSecondFactor` is not enough for these strategies; the app must first call `signIn.prepareSecondFactor` to trigger code delivery.
+
+Fix:
+
+- In `app/(auth)/sign-in.tsx`:
+  - when status is `needs_second_factor`, choose a supported strategy.
+  - for `email_code` and `phone_code`, call `signIn.prepareSecondFactor({ strategy })` before showing code input.
+  - then submit user input via `signIn.attemptSecondFactor`.
+  - keep `totp` and `backup_code` flow unchanged (no delivery step).
