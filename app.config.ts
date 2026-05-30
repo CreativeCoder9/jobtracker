@@ -18,6 +18,7 @@ const config: ExpoConfig = {
     supportsTablet: true,
   },
   android: {
+    package: "tech.uniclick.jobtracker",
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#ffffff",

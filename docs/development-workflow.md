@@ -35,6 +35,28 @@
 - Run targeted backend test:
   - `npx vitest run convex/trackedCompanies.test.ts`
 
+## Android Local Builds
+
+- Android package name:
+  - `tech.uniclick.jobtracker`
+- Generate native Android project files when needed:
+  - `npx expo prebuild --platform android`
+- Build a local debug APK:
+  - `cd android`
+  - `.\gradlew.bat assembleDebug`
+- Debug APK output:
+  - `android\app\build\outputs\apk\debug\app-debug.apk`
+
+### Android Build Troubleshooting
+
+- Keep transitive Expo native modules aligned with the repo's Expo SDK.
+- Clerk uses `expo-auth-session` and `expo-web-browser`; for Expo SDK 52 these are pinned directly:
+  - `expo-auth-session@~6.0.3`
+  - `expo-web-browser@~14.0.2`
+- If Gradle fails with `Plugin [id: 'expo-module-gradle-plugin'] was not found`, check for incompatible newer Expo native modules:
+  - `npm ls expo-auth-session expo-web-browser expo-modules-core`
+  - `npx expo install expo-auth-session expo-web-browser`
+
 ## Convex Operations (Common)
 
 - List tables:
