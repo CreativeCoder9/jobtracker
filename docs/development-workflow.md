@@ -50,9 +50,10 @@
 ### Android Build Troubleshooting
 
 - Keep transitive Expo native modules aligned with the repo's Expo SDK.
-- Clerk uses `expo-auth-session` and `expo-web-browser`; for Expo SDK 52 these are pinned directly:
-  - `expo-auth-session@~6.0.3`
-  - `expo-web-browser@~14.0.2`
+- The app is on Expo SDK 54 with React 19.1.0 and React Native 0.81.5.
+- Use `npx expo install --check` and `npx expo-doctor` after dependency changes.
+- Clerk is pinned to `@clerk/clerk-expo@2.17.0` and `@clerk/clerk-react@5.53.6` because newer Clerk React 5.61.x peers require React 19.1.4+, while Expo SDK 54 expects React 19.1.0.
+- `app.config.ts` sets `newArchEnabled: false` so the SDK upgrade is not coupled to a New Architecture migration.
 - If Gradle fails with `Plugin [id: 'expo-module-gradle-plugin'] was not found`, check for incompatible newer Expo native modules:
   - `npm ls expo-auth-session expo-web-browser expo-modules-core`
   - `npx expo install expo-auth-session expo-web-browser`

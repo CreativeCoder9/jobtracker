@@ -8,6 +8,7 @@ const config: ExpoConfig = {
   version: "1.0.0",
   orientation: "portrait",
   userInterfaceStyle: "light",
+  newArchEnabled: false,
   icon: "./assets/icon.png",
   splash: {
     image: "./assets/splash-icon.png",
@@ -23,6 +24,8 @@ const config: ExpoConfig = {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#ffffff",
     },
+    edgeToEdgeEnabled: true,
+    predictiveBackGestureEnabled: false,
   },
   web: {
     favicon: "./assets/favicon.png",
