@@ -2,6 +2,8 @@
 
 This folder is the engineering handbook for the project.
 
+The [project README](../README.md#how-jobtracker-uses-ai) explains how TinyFish extracts job postings and how Convex scores their relevance.
+
 ## Start Here
 
 1. [Architecture Overview](./architecture.md)
@@ -21,6 +23,7 @@ This folder is the engineering handbook for the project.
 - Frontend: Expo + React Native + Expo Router
 - Auth: Clerk
 - Backend: Convex
+- AI career-page crawling: TinyFish
 - Tests: Vitest + convex-test
 
 ## Single Most Important Rule
